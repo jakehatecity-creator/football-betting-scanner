@@ -44,6 +44,7 @@ def empty_daily_usage(today: str) -> dict:
         "enrichment_requests": 0,
         "legacy_scanner_requests": 0,
         "last_legacy_generated_utc": "",
+        "last_legacy_run_id": "",
     }
 
 
@@ -57,12 +58,21 @@ def current_daily_usage(path: Path, today: str) -> dict:
     }
 
 
-def current_legacy_request_count(run_status_path: Path, usage: dict, today: str) -> tuple[int, str]:
-    """Count this scanner execution once, using its generated timestamp as identity."""
+def current_legacy_request_count(
+    run_status_path: Path, usage: dict, today: str, run_id: str = ""
+) -> tuple[int, str, str]:
+    """Count each GitHub workflow execution once; use timestamp outside Actions."""
     status = read_json(run_status_path, {})
     generated = str(status.get("generated_utc", "") or "")
-    if not generated or generated == usage.get("last_legacy_generated_utc"):
-        return 0, str(usage.get("last_legacy_generated_utc", "") or "")
+    identity = run_id or generated
+    previous_identity = (
+        usage.get("last_legacy_run_id", "")
+        if run_id else usage.get("last_legacy_generated_utc", "")
+    )
+    if not generated or (identity and identity == previous_identity):
+        return 0, str(usage.get("last_legacy_generated_utc", "") or ""), str(
+            usage.get("last_legacy_run_id", "") or ""
+        )
     try:
         generated_day = datetime.fromisoformat(generated.replace("Z", "+00:00")).astimezone(
             timezone.utc
@@ -70,13 +80,15 @@ def current_legacy_request_count(run_status_path: Path, usage: dict, today: str)
     except ValueError:
         return 0, str(usage.get("last_legacy_generated_utc", "") or "")
     if generated_day != today:
-        return 0, str(usage.get("last_legacy_generated_utc", "") or "")
+        return 0, str(usage.get("last_legacy_generated_utc", "") or ""), str(
+            usage.get("last_legacy_run_id", "") or ""
+        )
     odds = status.get("api_football_odds") or {}
     try:
         requests = max(0, int(odds.get("requests", 0) or 0))
     except (TypeError, ValueError):
         requests = 0
-    return requests, generated
+    return requests, generated, run_id
 
 
 def available_daily_budget(
@@ -98,14 +110,17 @@ def main():
     daily_limit = max(0, int(os.getenv("API_FOOTBALL_DAILY_LIMIT", DEFAULT_DAILY_LIMIT)))
 
     usage = current_daily_usage(USAGE_FILE, today)
-    new_legacy_requests, legacy_timestamp = current_legacy_request_count(
-        OUT / "run_status.json", usage, today
+    github_run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    new_legacy_requests, legacy_timestamp, legacy_run_id = current_legacy_request_count(
+        OUT / "run_status.json", usage, today, github_run_id
     )
     usage["legacy_scanner_requests"] = (
         int(usage.get("legacy_scanner_requests", 0) or 0) + new_legacy_requests
     )
     if legacy_timestamp:
         usage["last_legacy_generated_utc"] = legacy_timestamp
+    if legacy_run_id:
+        usage["last_legacy_run_id"] = legacy_run_id
 
     budget = available_daily_budget(
         configured_budget,

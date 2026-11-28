@@ -381,24 +381,57 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
     return requests_used, errors
 
 
+def _team_token(team_id, team_name):
+    if team_id not in ("", None):
+        return "id:" + str(team_id)
+    return "name:" + str(team_name or "").strip().casefold()
+
+
 def build_insights() -> dict:
     upcoming = read_csv_rows(OUT / "upcoming_fixtures.csv")
     history = read_csv_rows(OUT / "historical_fixtures.csv")
     h2h = read_csv_rows(OUT / "h2h_fixtures.csv")
     stats_rows = read_csv_rows(OUT / "match_statistics.csv")
     player_rows = read_csv_rows(OUT / "match_player_statistics.csv")
-    fixture_map = {}
-    fixture_info_by_id = {}
-    for row in history + h2h:
-        if row.get("fixture_id"):
-            fixture_map.setdefault(str(row["fixture_id"]), row)
-    for row in history:
-        if row.get("fixture_id"):
-            fixture_info_by_id[str(row["fixture_id"])] = row
-    stats_map = {str(row.get("fixture_id")): dict(row)
-                 for row in stats_rows if row.get("fixture_id")}
 
-    # Sum player-level duels by team for each fixture; absent values remain blank.
+    # Index once, then pass only the relevant team's recent matches and H2H
+    # rows to the insight generator. This avoids scanning all league history
+    # again for every upcoming fixture.
+    team_history = {}
+    pair_history = {}
+    fixture_info_by_id = {}
+
+    def add_to_index(index, key, row):
+        if not key:
+            return
+        index.setdefault(key, {})[str(row.get("fixture_id", ""))] = row
+
+    for row in history:
+        fixture_id = str(row.get("fixture_id", ""))
+        if not fixture_id:
+            continue
+        fixture_info_by_id[fixture_id] = row
+        home_token = _team_token(row.get("home_team_id"), row.get("home_team"))
+        away_token = _team_token(row.get("away_team_id"), row.get("away_team"))
+        add_to_index(team_history, home_token, row)
+        add_to_index(team_history, away_token, row)
+
+    for row in history + h2h:
+        fixture_id = str(row.get("fixture_id", ""))
+        if not fixture_id:
+            continue
+        home_token = _team_token(row.get("home_team_id"), row.get("home_team"))
+        away_token = _team_token(row.get("away_team_id"), row.get("away_team"))
+        pair_key = "|".join(sorted((home_token, away_token)))
+        add_to_index(pair_history, pair_key, row)
+
+    stats_map = {
+        str(row.get("fixture_id")): dict(row)
+        for row in stats_rows if row.get("fixture_id")
+    }
+
+    # Sum player-level duels by team for each fixture. Missing player values
+    # remain unknown; they are not converted into zero.
     for player in player_rows:
         fixture_id = str(player.get("fixture_id", ""))
         fixture_info = fixture_info_by_id.get(fixture_id)
@@ -423,7 +456,20 @@ def build_insights() -> dict:
 
     output = []
     for fixture in upcoming:
-        insights = generate_match_insights(fixture, list(fixture_map.values()), stats_map, top_n=3)
+        home_token = _team_token(fixture.get("home_team_id"), fixture.get("home_team"))
+        away_token = _team_token(fixture.get("away_team_id"), fixture.get("away_team"))
+        pair_key = "|".join(sorted((home_token, away_token)))
+        relevant = {}
+        for row in team_history.get(home_token, {}).values():
+            relevant[str(row.get("fixture_id"))] = row
+        for row in team_history.get(away_token, {}).values():
+            relevant[str(row.get("fixture_id"))] = row
+        for row in pair_history.get(pair_key, {}).values():
+            relevant[str(row.get("fixture_id"))] = row
+
+        insights = generate_match_insights(
+            fixture, list(relevant.values()), stats_map, top_n=3
+        )
         row = {
             "fixture_id": fixture.get("fixture_id", ""),
             "match_date": fixture.get("match_date", ""),
@@ -445,8 +491,23 @@ def build_insights() -> dict:
             row[f"insight_{slot}_confidence"] = item.get("confidence", "")
         row["insights_json"] = json.dumps(insights, ensure_ascii=False)
         output.append(row)
-    write_csv_rows(OUT / "match_insights.csv", output)
-    return {"upcoming_matches_with_insights": len(output), "h2h_fixtures_cached": len(h2h)}
+
+    insight_fields = [
+        "fixture_id", "match_date", "competition", "competition_group", "category",
+        "home_team", "away_team",
+    ]
+    for slot in range(1, 4):
+        insight_fields.extend([
+            f"insight_{slot}", f"insight_{slot}_category",
+            f"insight_{slot}_evidence", f"insight_{slot}_scope",
+            f"insight_{slot}_season_split", f"insight_{slot}_confidence",
+        ])
+    insight_fields.append("insights_json")
+    write_csv_rows(OUT / "match_insights.csv", output, insight_fields)
+    return {
+        "upcoming_matches_with_insights": len(output),
+        "h2h_fixtures_cached": len(h2h),
+    }
 
 
 def sync_match_details(client, max_requests: int | None = None) -> dict:

@@ -1,7 +1,11 @@
-# Football Betting Analytics v3.0 — free scheduled scanner
+# Football Betting Analytics v3.1 — scheduled scanner + historical enrichment
 
-This package builds a daily, no-paid-API scanner for seven competitions:
-Premier League, Bundesliga, La Liga, Serie A, Ligue 1, Eredivisie and Champions League.
+The original goals model covers seven major competitions. The enrichment layer in
+`feature/all-leagues-history-insights` discovers all API-Football competitions
+with a current season, including men's, women's, youth and reserve football,
+and builds a current-season match database where the API exposes it. Coverage
+varies by competition and season; discovery does not imply full statistics for
+every match.
 
 ## What it does
 - Downloads all future fixtures in the current season and completed match CSVs from [open-matchday](https://github.com/oladeeayo/open-matchday).
@@ -44,20 +48,16 @@ Load it as a table named `tblScanner`. Then Refresh All loads the latest generat
 Python 3.10+; standard library only:
 `python scripts/run_scanner.py`
 
-## Enrichment branch: all current leagues + Match Insights
+## All-league enrichment + Match Insights
 
-The feature branch `feature/all-leagues-history-insights` adds a first, non-destructive enrichment layer:
+The feature branch `feature/all-leagues-history-insights` adds a non-destructive API-Football enrichment layer:
 
 - `scripts/discover_leagues.py` discovers competitions with a current season via API-Football, resumes pagination between GitHub Actions runs, and writes `output/league_database.csv` plus JSON progress/status files.
 - Each competition is tagged as `men`, `women`, `youth` or `reserve`, and grouped A/B/C by the current season's advertised coverage. Category detection is heuristic; the original API league name and type are retained for review.
 - `scripts/match_insights.py` generates up to three evidence-ranked insights. Team form is restricted to the upcoming fixture's league and season. H2H is the latest five meetings across seasons, with the current-season versus earlier/other-season split recorded separately.
 - `tests/test_match_insights.py` checks the H2H season split, current-season-only form and three-insight limit.
 
-The scheduled workflow runs league discovery after the existing scanner and reserves 20 daily API requests by default (the new discovery job is capped at 80; the existing odds scan runs first). Discovery is resumable and the catalogue is refreshed weekly after its first complete pass.
-
-### Important implementation boundary
-
-This is the catalogue and insight-engine foundation, not yet the complete historical-statistics importer. The next stage is a resumable fixture/statistics queue that pulls completed fixtures from each league's own current-season start date, then enriches matches with fixture statistics, events and lineups where coverage exists. API-Football returns fixture statistics, events and lineups through separate endpoints, so those details consume additional requests per match. A match with missing coverage remains blank/unknown, never zero.
+The scheduled workflow runs the legacy scanner first, waits for the previous API request window to cool down, then runs the enrichment orchestrator with a maximum budget of 80 requests. The discovery and import queues are resumable. Discovery refreshes its catalogue weekly after a completed pass. Fixture import also rotates through recently played and upcoming dates to update results, postponements and newly announced fixtures. The remaining request budget is used for batched match details and H2H refreshes.
 
 API-Football's coverage metadata is season-specific and explicitly does not guarantee that every fixture contains all advertised fields. See the [API documentation](https://www.api-football.com/documentation-v3) and [coverage matrix](https://www.api-football.com/coverage).
 
@@ -71,7 +71,7 @@ The enrichment runner is `scripts/api_football_enrichment.py`. It shares one API
 - `output/upcoming_fixtures.csv` — scheduled fixtures (NS/TBD).
 - `output/fixture_sync_state.json` — resumable league-season import progress.
 
-Every league-season is requested once during the initial backfill and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. The daily run processes only as many league-seasons as fit inside the shared request budget.
+Every league-season is backfilled and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. When the initial backfill is complete, a rotating daily queue refreshes a 28-day window (14 days back and 14 days ahead) for selected leagues so that finished results and upcoming schedules do not remain frozen at their first import. All requests share one client-side daily budget.
 
 The enrichment runner then processes completed match details in batches of up to 20 fixture IDs using `/fixtures?ids=...`. When the league-season coverage allows, each batch can populate all of the following from one API request:
 
@@ -82,4 +82,8 @@ The enrichment runner then processes completed match details in batches of up to
 - `output/h2h_fixtures.csv` — latest five meetings across competitions/seasons, fetched once per distinct team pair.
 - `output/match_insights.csv` — up to three evidence-ranked insights for each upcoming match. Team form is based only on the current league season; H2H is across the latest five meetings and marks the current-season versus earlier/other-season split.
 
-Progress is tracked in `output/match_details_state.json`. The detail queue prioritizes A/B/C league groups and does not invent missing fields. If coverage is unavailable for a particular competition or match, the corresponding values remain blank.
+Progress is tracked in `output/match_details_state.json`. The detail queue prioritizes A/B/C league groups and does not invent missing fields. A missing fixture response is retried on a later run; successful detail responses are cached. H2H pairs are refreshed at least weekly. If coverage is unavailable for a particular competition or match, the corresponding values remain blank.
+
+### Current implementation boundary
+
+This branch builds the all-league catalogue, current-season results/statistics, H2H cache and Match Insights output. It does **not yet** add a calibrated probability model for corners/cards/fouls, a historical odds archive, or the live scanner. Those require separate model calibration and odds collection. The current Match Insights are factual statistical patterns, not guaranteed betting signals.

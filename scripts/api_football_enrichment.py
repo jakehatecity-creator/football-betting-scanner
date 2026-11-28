@@ -5,9 +5,14 @@ from __future__ import annotations
 import json
 import os
 
-from discover_leagues import ApiFootballClient, discover
-from sync_historical_fixtures import sync_fixture_lists
-from sync_match_details import sync_match_details
+try:
+    from .discover_leagues import ApiFootballClient, discover
+    from .sync_historical_fixtures import sync_fixture_lists
+    from .sync_match_details import sync_match_details
+except ImportError:  # Running this file directly from the scripts directory.
+    from discover_leagues import ApiFootballClient, discover
+    from sync_historical_fixtures import sync_fixture_lists
+    from sync_match_details import sync_match_details
 
 
 def main():

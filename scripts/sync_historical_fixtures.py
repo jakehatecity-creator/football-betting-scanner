@@ -14,7 +14,6 @@ OUT.mkdir(exist_ok=True)
 COMPLETED_STATUSES = {"FT", "AET", "PEN", "AWD", "WO"}
 UPCOMING_STATUSES = {"NS", "TBD"}
 DEFAULT_REFRESH_REQUESTS = 15
-REFRESH_DAYS_BACK = 14
 REFRESH_DAYS_AHEAD = 14
 
 
@@ -172,11 +171,11 @@ def sync_fixture_lists(
     max_requests: int | None = None,
     refresh_budget: int = DEFAULT_REFRESH_REQUESTS,
 ) -> dict:
-    """Backfill each current league-season once and rotate recent fixture refreshes.
+    """Backfill each current league-season and rotate full-season refreshes.
 
-    The fixtures endpoint returns the season fixture list in one response. To
-    keep newly finished games/results current, a smaller rotating queue refreshes
-    a 28-day window (14 days back and 14 days ahead) for selected leagues daily.
+    Each daily refresh re-fetches the whole current season for a limited number
+    of leagues, plus 14 days of scheduled fixtures ahead. This also catches
+    postponed/rescheduled matches whose original dates are no longer recent.
     """
     catalogue = read_csv_rows(OUT / "league_database.csv")
     if not catalogue:
@@ -216,7 +215,6 @@ def sync_fixture_lists(
         if max_requests is not None
         else max(0, client.daily_budget - request_start)
     )
-    rolling_from = (today - timedelta(days=REFRESH_DAYS_BACK)).isoformat()
     rolling_to = (today + timedelta(days=REFRESH_DAYS_AHEAD)).isoformat()
     refresh_capacity = sum(
         1 for league in ordered
@@ -299,7 +297,7 @@ def sync_fixture_lists(
             if refresh_attempts >= refresh_slots:
                 break
             key = f'{league.get("league_id")}:{league.get("season")}'
-            window_from = max(_date_part(league.get("season_start")), rolling_from)
+            window_from = _date_part(league.get("season_start"))
             if window_from > to_date:
                 continue
             refresh_attempts += 1

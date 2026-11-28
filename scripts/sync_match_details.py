@@ -364,11 +364,41 @@ def build_insights() -> dict:
     history = read_csv_rows(OUT / "historical_fixtures.csv")
     h2h = read_csv_rows(OUT / "h2h_fixtures.csv")
     stats_rows = read_csv_rows(OUT / "match_statistics.csv")
+    player_rows = read_csv_rows(OUT / "match_player_statistics.csv")
     fixture_map = {}
+    fixture_info_by_id = {}
     for row in history + h2h:
         if row.get("fixture_id"):
             fixture_map[str(row["fixture_id"])] = row
-    stats_map = {str(row.get("fixture_id")): row for row in stats_rows if row.get("fixture_id")}
+    for row in history:
+        if row.get("fixture_id"):
+            fixture_info_by_id[str(row["fixture_id"])] = row
+    stats_map = {str(row.get("fixture_id")): dict(row)
+                 for row in stats_rows if row.get("fixture_id")}
+
+    # Sum player-level duels by team for each fixture; absent values remain blank.
+    for player in player_rows:
+        fixture_id = str(player.get("fixture_id", ""))
+        fixture_info = fixture_info_by_id.get(fixture_id)
+        if not fixture_info:
+            continue
+        team_id = str(player.get("team_id", ""))
+        home_id = str(fixture_info.get("home_team_id", ""))
+        away_id = str(fixture_info.get("away_team_id", ""))
+        side = "home" if team_id == home_id else ("away" if team_id == away_id else "")
+        if not side:
+            continue
+        target = stats_map.setdefault(fixture_id, {"fixture_id": fixture_id})
+        for metric in ("duels_won", "duels_lost"):
+            value = player.get(metric)
+            try:
+                number = float(value) if value not in ("", None) else None
+            except (TypeError, ValueError):
+                number = None
+            if number is not None:
+                key = f"{side}_{metric}"
+                target[key] = float(target.get(key, 0) or 0) + number
+
     output = []
     for fixture in upcoming:
         insights = generate_match_insights(fixture, list(fixture_map.values()), stats_map, top_n=3)

@@ -55,7 +55,7 @@ FIXTURE_FIELDS = [
     "home_goals", "away_goals", "halftime_home_goals", "halftime_away_goals",
     "fulltime_home_goals", "fulltime_away_goals", "extratime_home_goals",
     "extratime_away_goals", "penalty_home_goals", "penalty_away_goals",
-    "venue_id", "venue", "city", "referee", "is_completed", "is_upcoming",
+    "venue_id", "venue", "city", "referee", "statistics_fixtures_available",\n    "statistics_players_available", "events_available", "lineups_available",\n    "is_completed", "is_upcoming",
     "source",
 ]
 

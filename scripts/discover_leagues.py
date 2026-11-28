@@ -46,7 +46,7 @@ def classify_competition(name: str, country: str = "") -> str:
         return "women"
     if re.search(r"\bu\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
         return "youth"
-    if any(marker in value for marker in RESERVE_MARKERS) or re.search(r"\bii$", name.casefold().strip()):
+    if any(marker in value for marker in RESERVE_MARKERS):
         return "reserve"
     return "men"
 

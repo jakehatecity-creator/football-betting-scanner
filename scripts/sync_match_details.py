@@ -302,18 +302,53 @@ def _match_detail_batch(client, rows: list[dict], state: dict) -> tuple[int, lis
     processed_count = 0
     for fixture_id in ids:
         item = response_by_id.get(fixture_id)
+        previous = processed.get(fixture_id, {})
+        attempts = int(previous.get("attempts", 0) or 0) + 1
         if item is None:
-            # Leave this fixture eligible for a later retry.
-            processed[fixture_id] = {"status": "not_returned", "last_attempt_at": now}
+            # Retry a missing API response a maximum of three daily attempts.
+            processed[fixture_id] = {
+                "status": "not_returned" if attempts < 3 else "not_returned_final",
+                "attempts": attempts,
+                "last_attempt_at": now,
+            }
             continue
         info = by_fixture[fixture_id]
-        stats_rows.append(normalize_statistics(item, info))
-        event_rows.extend(normalize_events(item, info))
+        stat_row = normalize_statistics(item, info)
+        fixture_events = item.get("events")
+        event_batch = normalize_events(item, info)
+        if fixture_events is not None:
+            event_card_counts = {
+                "home": {"yellow": 0, "red": 0},
+                "away": {"yellow": 0, "red": 0},
+            }
+            for event in event_batch:
+                if str(event.get("type", "")).casefold() != "card":
+                    continue
+                detail = str(event.get("detail", "")).casefold()
+                card_type = "yellow" if "yellow" in detail else (
+                    "red" if "red" in detail else ""
+                )
+                if not card_type:
+                    continue
+                team_id = str(event.get("team_id", ""))
+                side = "home" if team_id == str(info.get("home_team_id", "")) else (
+                    "away" if team_id == str(info.get("away_team_id", "")) else ""
+                )
+                if side:
+                    event_card_counts[side][card_type] += 1
+            for side in ("home", "away"):
+                for card_type in ("yellow", "red"):
+                    field = f"{side}_{card_type}_cards"
+                    if stat_row.get(field) in ("", None):
+                        stat_row[field] = event_card_counts[side][card_type]
+        stats_rows.append(stat_row)
+        event_rows.extend(event_batch)
         lineup_rows.extend(normalize_lineups(item, info))
         player_rows.extend(normalize_player_statistics(item, info))
         processed_count += 1
         processed[fixture_id] = {
             "status": "processed",
+            "attempts": attempts,
             "processed_at": now,
             "has_statistics": bool(item.get("statistics")),
             "has_events": bool(item.get("events")),

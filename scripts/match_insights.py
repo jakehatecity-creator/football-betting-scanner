@@ -78,9 +78,13 @@ def _team_recent(upcoming, fixtures, side):
     cutoff = _as_date(upcoming.get("match_date") or upcoming.get("date"))
     rows = []
     for row in fixtures:
+        row_home_id = str(row.get("home_team_id", ""))
+        row_away_id = str(row.get("away_team_id", ""))
+        ids_available = bool(team_id and (row_home_id or row_away_id))
         same_team = (
-            (team_id and team_id in {str(row.get("home_team_id", "")), str(row.get("away_team_id", ""))})
-            or (team_name and team_name in {
+            team_id in {row_home_id, row_away_id}
+            if ids_available
+            else bool(team_name and team_name in {
                 str(row.get("home_team", "")).casefold(),
                 str(row.get("away_team", "")).casefold(),
             })
@@ -97,7 +101,10 @@ def _team_recent(upcoming, fixtures, side):
 def _team_values(row, team_id, team_name, metric):
     home_id = str(row.get("home_team_id", ""))
     home_name = str(row.get("home_team", "")).casefold()
-    is_home = (team_id and team_id == home_id) or (team_name and team_name == home_name)
+    if team_id and home_id:
+        is_home = team_id == home_id
+    else:
+        is_home = bool(team_name and team_name == home_name)
     prefix = "home" if is_home else "away"
     if metric == "goals_for":
         home_goals, away_goals = _goals(row)
@@ -108,9 +115,9 @@ def _team_values(row, team_id, team_name, metric):
     if metric == "cards_total":
         yellow = _number(row.get(f"{prefix}_yellow_cards"))
         red = _number(row.get(f"{prefix}_red_cards"))
-        if yellow is None and red is None:
+        if yellow is None or red is None:
             return None
-        return (yellow or 0) + (red or 0)
+        return yellow + red
     return _number(row.get(f"{prefix}_{metric}"))
 
 

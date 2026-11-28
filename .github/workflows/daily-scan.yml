@@ -1,4 +1,5 @@
-name: Scheduled Footba Betting Scanner
+
+name: Scheduled Football Betting Scanner
 
 on:
   schedule:
@@ -16,22 +17,29 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      
+
+      - name: Run scanner
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python scripts/run_scanner.py
+
       - name: Commit refreshed data
-        run:
-        |- name: Run scanner
-  env:
-    API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-  run: python scripts/run_scanner.py
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add output/
           if ! git diff --cached --quiet; then
-            git commit -m "U
+            git commit -m "Update scheduled football data"
+            git push
+          else
+            echo "No data changes to commit"
+          fi

@@ -127,5 +127,20 @@ class DailyApiBudgetTests(unittest.TestCase):
                 self.assertEqual(state["refresh_leagues"], {})
 
 
+    def test_api_reported_daily_remaining_reduces_client_allowance(self):
+        client = ApiFootballClient(80)
+        client.requests_used = 1
+        client.apply_rate_limit_headers({"x-ratelimit-requests-remaining": "24"})
+        self.assertEqual(client.server_daily_remaining, 24)
+        self.assertEqual(client.daily_budget, 25)
+
+    def test_invalid_rate_limit_header_is_ignored(self):
+        client = ApiFootballClient(80)
+        client.requests_used = 3
+        client.apply_rate_limit_headers({"x-ratelimit-requests-remaining": "unknown"})
+        self.assertIsNone(client.server_daily_remaining)
+        self.assertEqual(client.daily_budget, 80)
+
+
 if __name__ == "__main__":
     unittest.main()

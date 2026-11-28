@@ -28,7 +28,7 @@ WOMEN_MARKERS = (
     "women", "woman", "female", "femen", "feminin", "femmin", "frauen", "damen",
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
     "女子", "femenina", "feminino", "femenil", "nwsl", "nadeshiko",
-    "liga f", "f league", "women's",
+    "liga f", "women's",
 )
 YOUTH_MARKERS = (
     "youth", "junior", "juvenil", "juniores", "sub-", "under ", "academy",
@@ -44,7 +44,7 @@ RESERVE_MARKERS = (
 def classify_competition(name: str, country: str = "") -> str:
     """Best-effort category classifier; preserve the API's original label too."""
     value = f"{name} {country}".casefold()
-    if any(marker in value for marker in WOMEN_MARKERS):
+    if any(marker in value for marker in WOMEN_MARKERS) or name.casefold().strip() == "f league":
         return "women"
     if re.search(r"\b(?:u|o)\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
         return "youth"

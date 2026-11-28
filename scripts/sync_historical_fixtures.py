@@ -244,7 +244,20 @@ def sync_fixture_lists(
             # publishing its current-season start date.
             if league.get("season_start"):
                 synced.pop(key, None)
+                record = {}
             else:
+                continue
+        if record.get("status") == "initial_error":
+            last_attempt_at = record.get("last_attempt_at")
+            try:
+                elapsed = (
+                    now - datetime.fromisoformat(last_attempt_at)
+                ).total_seconds() if last_attempt_at else float("inf")
+            except ValueError:
+                elapsed = float("inf")
+            if elapsed < 24 * 3600:
+                continue
+            if int(record.get("attempts", 0) or 0) >= 3 and elapsed < 7 * 86400:
                 continue
         if client.requests_used - request_start >= initial_slots:
             break
@@ -276,6 +289,25 @@ def sync_fixture_lists(
             save_json(state_path, state)
             _persist_fixture_snapshot(all_rows)
         except Exception as exc:
+            previous = synced.get(key, {})
+            attempts = int(previous.get("attempts", 0) or 0)
+            last_attempt_at = previous.get("last_attempt_at")
+            try:
+                elapsed = (
+                    now - datetime.fromisoformat(last_attempt_at)
+                ).total_seconds() if last_attempt_at else float("inf")
+            except ValueError:
+                elapsed = float("inf")
+            if elapsed >= 7 * 86400:
+                attempts = 0
+            attempts += 1
+            synced[key] = {
+                "status": "initial_error",
+                "attempts": attempts,
+                "last_attempt_at": now.isoformat(timespec="seconds"),
+                "last_error": str(exc)[:500],
+            }
+            save_json(state_path, state)
             errors.append(f"{key} initial import: {exc}")
 
     # Phase 2: rotate through all discovered seasons and refresh recent/pending fixtures.

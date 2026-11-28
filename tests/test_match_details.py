@@ -13,6 +13,7 @@ from scripts.sync_match_details import (
     _merge_rows,
     _needs_detail_retry,
     _safe_int,
+    _sync_h2h,
 )
 
 
@@ -176,6 +177,49 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
         self.assertTrue(_needs_detail_retry(row, record))
         record["attempts"] = 2
         self.assertFalse(_needs_detail_retry(row, record))
+
+
+    def test_h2h_api_error_is_backed_off_for_24_hours(self):
+        class FailingClient:
+            def __init__(self):
+                self.requests_used = 0
+
+            def get(self, endpoint, params):
+                self.requests_used += 1
+                raise RuntimeError("temporary API failure")
+
+        class NoCallClient:
+            requests_used = 0
+
+            def get(self, endpoint, params):
+                raise AssertionError("H2H should be in retry cooldown")
+
+        upcoming = [{
+            "fixture_id": 700,
+            "match_date": "2026-11-29",
+            "competition_group": "A",
+            "home_team_id": 10,
+            "home_team": "Home FC",
+            "away_team_id": 20,
+            "away_team": "Away FC",
+        }]
+        state = {"processed_fixture_ids": {}, "h2h_pairs": {}}
+        with TemporaryDirectory() as temp_dir:
+            with patch("scripts.sync_match_details.OUT", Path(temp_dir)):
+                calls, errors = _sync_h2h(
+                    FailingClient(), upcoming, state, max_requests=1
+                )
+                self.assertEqual(calls, 0)
+                self.assertEqual(len(errors), 1)
+                pair = state["h2h_pairs"]["10-20"]
+                self.assertEqual(pair["status"], "error")
+                self.assertEqual(pair["attempts"], 1)
+
+                calls, errors = _sync_h2h(
+                    NoCallClient(), upcoming, state, max_requests=1
+                )
+                self.assertEqual(calls, 0)
+                self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":

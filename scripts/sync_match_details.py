@@ -299,6 +299,7 @@ def _match_detail_batch(client, rows: list[dict], state: dict) -> tuple[int, lis
     stats_rows, event_rows, lineup_rows, player_rows = [], [], [], []
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     processed = state.setdefault("processed_fixture_ids", {})
+    processed_count = 0
     for fixture_id in ids:
         item = response_by_id.get(fixture_id)
         if item is None:
@@ -310,6 +311,7 @@ def _match_detail_batch(client, rows: list[dict], state: dict) -> tuple[int, lis
         event_rows.extend(normalize_events(item, info))
         lineup_rows.extend(normalize_lineups(item, info))
         player_rows.extend(normalize_player_statistics(item, info))
+        processed_count += 1
         processed[fixture_id] = {
             "status": "processed",
             "processed_at": now,
@@ -323,7 +325,7 @@ def _match_detail_batch(client, rows: list[dict], state: dict) -> tuple[int, lis
     _merge_rows(OUT / "match_events.csv", event_rows, ("fixture_id", "event_no"))
     _merge_rows(OUT / "match_lineups.csv", lineup_rows, ("fixture_id", "team_id"))
     _merge_rows(OUT / "match_player_statistics.csv", player_rows, ("fixture_id", "player_id"))
-    return 1, ids
+    return processed_count, ids
 
 
 def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> tuple[int, list[str]]:
@@ -538,14 +540,16 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     request_start = client.requests_used
     errors = []
     batches_done = 0
+    fixtures_processed = 0
 
     # Each /fixtures?ids= call returns details for up to 20 completed matches.
     index = 0
     while index < len(candidates) and client.requests_used - request_start < detail_budget:
         batch = candidates[index:index + BATCH_SIZE]
         try:
-            _match_detail_batch(client, batch, state)
+            processed_count, _ = _match_detail_batch(client, batch, state)
             batches_done += 1
+            fixtures_processed += processed_count
             save_state(state)
         except Exception as exc:
             errors.append(f'fixture batch {batch[0].get("fixture_id")}: {exc}')
@@ -562,7 +566,7 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
 
     return {
         "detail_batches": batches_done,
-        "detail_fixtures_processed": min(len(candidates), batches_done * BATCH_SIZE),
+        "detail_fixtures_processed": fixtures_processed,
         "h2h_requests": h2h_requests_used,
         "match_insights": insight_status,
         "requests_used": client.requests_used - request_start,

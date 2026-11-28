@@ -25,37 +25,45 @@ USER_AGENT = "FootballBettingAnalytics/4.0"
 DEFAULT_DAILY_BUDGET = 80  # Keep a buffer for the legacy odds scan (max ~9 calls).
 MIN_REQUEST_INTERVAL_SECONDS = 6.2
 WOMEN_MARKERS = (
-    "women", "woman", "femen", "feminin", "femmin", "frauen", "damen",
+    "women", "woman", "female", "femen", "feminin", "femmin", "frauen", "damen",
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
+    "女子", "femenina", "feminino",
 )
-YOUTH_MARKERS = ("youth", "junior", "juvenil", "juniores", "sub-", "under ")
-RESERVE_MARKERS = ("reserve", "reserves", "second team", "b team", "team b", "ii team", "team ii")
+YOUTH_MARKERS = ("youth", "junior", "juvenil", "juniores", "sub-", "under ", "academy")
+RESERVE_MARKERS = (
+    "reserve", "reserves", "second team", "b team", "team b",
+    "ii team", "team ii", "u23 reserve",
+)
 
 
 def classify_competition(name: str, country: str = "") -> str:
-    """Best-effort category classifier; the original API label is retained."""
+    """Best-effort category classifier; preserve the API's original label too."""
     value = f"{name} {country}".casefold()
     if any(marker in value for marker in WOMEN_MARKERS):
         return "women"
-    if re.search(r"\bu\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
+    if re.search(r"\bu\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
         return "youth"
-    if any(marker in value for marker in RESERVE_MARKERS) or re.search(r"\b(b|ii)\b", name.casefold()):
+    if any(marker in value for marker in RESERVE_MARKERS):
         return "reserve"
     return "men"
 
 
 def classify_quality(coverage: dict) -> tuple[str, int]:
-    """Group by advertised coverage, not popularity or assumed league strength."""
+    """Prioritize actual match-data coverage; odds/injuries alone cannot make A."""
     fixtures = coverage.get("fixtures") or {}
-    score = sum(bool(fixtures.get(key)) for key in (
-        "events", "lineups", "statistics_fixtures", "statistics_players"
-    ))
-    score += sum(bool(coverage.get(key)) for key in (
+    core = {
+        "events": bool(fixtures.get("events")),
+        "lineups": bool(fixtures.get("lineups")),
+        "statistics_fixtures": bool(fixtures.get("statistics_fixtures")),
+        "statistics_players": bool(fixtures.get("statistics_players")),
+    }
+    score = sum(core.values()) + sum(bool(coverage.get(key)) for key in (
         "predictions", "odds", "standings", "players", "injuries"
     ))
-    if score >= 7:
+    core_count = sum(core.values())
+    if core["statistics_fixtures"] and core["events"] and core["lineups"] and core["statistics_players"]:
         return "A", score
-    if score >= 3:
+    if core_count >= 2 or core["statistics_fixtures"]:
         return "B", score
     return "C", score
 
@@ -121,13 +129,19 @@ def write_league_csv(path: Path, leagues: list[dict]) -> None:
 
 
 def discover(client: ApiFootballClient | None = None, daily_budget: int | None = None) -> dict:
-    budget = daily_budget or int(os.getenv("API_ENRICHMENT_DAILY_BUDGET", DEFAULT_DAILY_BUDGET))
-    client = client or ApiFootballClient(budget)
+    requested_budget = (
+        daily_budget if daily_budget is not None
+        else int(os.getenv("API_ENRICHMENT_DAILY_BUDGET", DEFAULT_DAILY_BUDGET))
+    )
+    client = client or ApiFootballClient(requested_budget)
+    request_start = client.requests_used
+    budget = max(0, min(requested_budget, client.daily_budget - request_start))
     state_path = OUT / "league_discovery_state.json"
     state = load_state(state_path)
     now = datetime.now(timezone.utc)
 
-    # Revisit a completed catalogue weekly; otherwise resume exactly where it stopped.
+    # Revisit a completed catalogue weekly. Clear the old season catalogue once,
+    # then persist the in-progress marker so pagination can resume on later days.
     completed_at = state.get("completed_at")
     refresh_due = False
     if completed_at:
@@ -136,7 +150,13 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
             refresh_due = (now - last).total_seconds() >= 7 * 86400
         except ValueError:
             refresh_due = True
-    if completed_at and not refresh_due:
+    if refresh_due and not state.get("refresh_in_progress"):
+        state["leagues"] = {}
+        state["next_page"] = 1
+        state["total_pages"] = None
+        state["refresh_in_progress"] = True
+        state["completed_at"] = None
+    if state.get("completed_at") and not refresh_due:
         leagues = list(state.get("leagues", {}).values())
         write_league_csv(OUT / "league_database.csv", leagues)
         status = {
@@ -144,7 +164,7 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
             "catalogue_complete": True,
             "refresh_due": False,
             "league_count": len(leagues),
-            "requests_used": 0,
+            "requests_used": client.requests_used - request_start,
             "next_page": state.get("next_page", 1),
             "total_pages": state.get("total_pages"),
             "message": "Catalogue is current; weekly refresh is not due.",
@@ -154,7 +174,7 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
 
     page = int(state.get("next_page", 1) or 1)
     errors = []
-    while client.requests_used < budget:
+    while client.requests_used - request_start < budget:
         try:
             payload = client.get("leagues", {"current": "true", "page": page})
             response = payload.get("response") or []
@@ -203,6 +223,7 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
             state["next_page"] = page
             if not response or page > total_pages:
                 state["completed_at"] = now.isoformat(timespec="seconds")
+                state["refresh_in_progress"] = False
                 state["next_page"] = 1
                 break
         except Exception as exc:
@@ -224,7 +245,7 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
             c: sum(x["category"] == c for x in leagues)
             for c in ("men", "women", "youth", "reserve")
         },
-        "requests_used": client.requests_used,
+        "requests_used": client.requests_used - request_start,
         "next_page": state.get("next_page"),
         "total_pages": state.get("total_pages"),
         "errors": errors,

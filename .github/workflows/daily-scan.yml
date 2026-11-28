@@ -35,11 +35,11 @@ jobs:
       - name: Wait for the previous API request window to expire
         run: sleep 65
 
-      - name: Discover all current leagues
+      - name: Refresh league catalogue and backfill current-season fixtures
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           API_ENRICHMENT_DAILY_BUDGET: "80"
-        run: python scripts/discover_leagues.py
+        run: python scripts/api_football_enrichment.py
 
       - name: Test Match Insights
         run: python -m unittest discover -s tests -v

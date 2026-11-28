@@ -15,6 +15,8 @@ from scripts.sync_match_details import (
     _needs_detail_retry,
     _safe_int,
     _sync_h2h,
+    sync_match_details,
+    write_csv_rows,
 )
 
 
@@ -225,6 +227,67 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
                 )
                 self.assertEqual(calls, 0)
                 self.assertEqual(errors, [])
+
+
+    def test_failed_detail_batch_is_checkpointed_and_skipped_during_cooldown(self):
+        class FailingClient:
+            daily_budget = 1
+
+            def __init__(self):
+                self.requests_used = 0
+
+            def get(self, endpoint, params):
+                self.requests_used += 1
+                raise RuntimeError("batch endpoint temporarily unavailable")
+
+        class NoCallClient:
+            daily_budget = 1
+            requests_used = 0
+
+            def get(self, endpoint, params):
+                raise AssertionError("Failed batch should be in retry cooldown")
+
+        fixture = {
+            "fixture_id": 321,
+            "match_date": "2026-11-20",
+            "competition_group": "A",
+            "league_id": 39,
+            "season": 2026,
+            "home_team_id": 10,
+            "home_team": "Home FC",
+            "away_team_id": 20,
+            "away_team": "Away FC",
+            "statistics_fixtures_available": "true",
+            "statistics_players_available": "true",
+            "events_available": "true",
+            "lineups_available": "true",
+        }
+        with TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            with patch("scripts.sync_match_details.OUT", output_dir):
+                write_csv_rows(
+                    output_dir / "historical_fixtures.csv",
+                    [fixture],
+                )
+                write_csv_rows(
+                    output_dir / "upcoming_fixtures.csv",
+                    [],
+                    ["fixture_id", "home_team_id", "away_team_id"],
+                )
+
+                first = sync_match_details(FailingClient(), max_requests=1)
+                state = json.loads(
+                    (output_dir / "match_details_state.json").read_text(encoding="utf-8")
+                )
+                batch = state["failed_batches"]["321"]
+                self.assertEqual(batch["status"], "error")
+                self.assertEqual(batch["attempts"], 1)
+                self.assertEqual(len(first["errors"]), 1)
+
+                second = sync_match_details(NoCallClient(), max_requests=1)
+                self.assertEqual(second["requests_used"], 0)
+                self.assertEqual(second["errors"], [])
+                self.assertEqual(second["remaining_detail_fixtures"], 1)
 
 
 if __name__ == "__main__":

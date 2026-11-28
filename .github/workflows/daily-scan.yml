@@ -32,6 +32,15 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python scripts/run_scanner.py
 
+      - name: Discover all current leagues
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          API_ENRICHMENT_DAILY_BUDGET: "80"
+        run: python scripts/discover_leagues.py
+
+      - name: Test Match Insights
+        run: python -m unittest discover -s tests -v
+
       - name: Commit refreshed data
         run: |
           git config user.name "github-actions[bot]"

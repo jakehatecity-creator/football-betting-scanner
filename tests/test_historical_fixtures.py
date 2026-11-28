@@ -9,6 +9,10 @@ class HistoricalFixtureTests(unittest.TestCase):
             "country": "England", "group": "A", "category": "men",
             "season": 2026, "season_start": "2026-08-01",
             "season_end": "2027-05-30",
+            "fixture_statistics_available": True,
+            "player_statistics_available": True,
+            "events_available": True,
+            "lineups_available": True,
         }
 
     def fixture(self, match_date="2026-08-10T18:00:00+00:00", status="FT"):
@@ -44,6 +48,8 @@ class HistoricalFixtureTests(unittest.TestCase):
         self.assertEqual(row["away_goals"], 1)
         self.assertEqual(row["is_completed"], "true")
         self.assertEqual(row["competition_group"], "A")
+        self.assertEqual(row["statistics_fixtures_available"], "true")
+        self.assertEqual(row["player_statistics_available"], "true")
 
     def test_upcoming_fixture_is_separated_from_history(self):
         fixture = self.fixture("2026-11-29T18:00:00+00:00", "NS")

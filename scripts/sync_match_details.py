@@ -37,6 +37,7 @@ STAT_MAP = {
     "Yellow Cards": "yellow_cards",
     "Red Cards": "red_cards",
     "Goalkeeper Saves": "goalkeeper_saves",
+    "Total passes": "total_passes",
     "Total Passes": "total_passes",
     "Passes accurate": "accurate_passes",
     "Passes %": "pass_accuracy_pct",
@@ -165,6 +166,13 @@ def normalize_lineups(fixture: dict, fixture_info: dict) -> list[dict]:
     return rows
 
 
+def _safe_int(value):
+    try:
+        return int(float(value)) if value not in ("", None) else None
+    except (TypeError, ValueError):
+        return None
+
+
 def normalize_player_statistics(fixture: dict, fixture_info: dict) -> list[dict]:
     rows = []
     for team_entry in fixture.get("players") or []:
@@ -183,10 +191,10 @@ def normalize_player_statistics(fixture: dict, fixture_info: dict) -> list[dict]
             fouls = stats.get("fouls") or {}
             cards = stats.get("cards") or {}
             penalties = stats.get("penalty") or {}
-            duels_total = duels.get("total")
-            duels_won = duels.get("won")
+            duels_total = _safe_int(duels.get("total"))
+            duels_won = _safe_int(duels.get("won"))
             duels_lost = (
-                max(0, int(duels_total) - int(duels_won))
+                max(0, duels_total - duels_won)
                 if duels_total is not None and duels_won is not None
                 else ""
             )
@@ -294,7 +302,8 @@ def _match_detail_batch(client, rows: list[dict], state: dict) -> tuple[int, lis
     for fixture_id in ids:
         item = response_by_id.get(fixture_id)
         if item is None:
-            processed[fixture_id] = {"status": "not_returned", "processed_at": now}
+            # Leave this fixture eligible for a later retry.
+            processed[fixture_id] = {"status": "not_returned", "last_attempt_at": now}
             continue
         info = by_fixture[fixture_id]
         stats_rows.append(normalize_statistics(item, info))
@@ -328,7 +337,17 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
         if not home_id or not away_id:
             continue
         pair_key = "-".join(sorted((home_id, away_id)))
-        if pair_key in h2h_state or pair_key in pairs:
+        cached = h2h_state.get(pair_key, {})
+        cached_at = cached.get("synced_at")
+        cache_is_fresh = False
+        if cached_at:
+            try:
+                cache_is_fresh = (
+                    datetime.now(timezone.utc) - datetime.fromisoformat(cached_at)
+                ).total_seconds() < 7 * 86400
+            except ValueError:
+                cache_is_fresh = False
+        if cache_is_fresh or pair_key in pairs:
             continue
         pairs[pair_key] = fixture
     ordered = sorted(pairs.items(), key=lambda item: _fixture_order(item[1]))
@@ -372,7 +391,7 @@ def build_insights() -> dict:
     fixture_info_by_id = {}
     for row in history + h2h:
         if row.get("fixture_id"):
-            fixture_map[str(row["fixture_id"])] = row
+            fixture_map.setdefault(str(row["fixture_id"]), row)
     for row in history:
         if row.get("fixture_id"):
             fixture_info_by_id[str(row["fixture_id"])] = row
@@ -438,7 +457,10 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     candidates = [
         row for row in fixtures
         if row.get("fixture_id")
-        and str(row.get("fixture_id")) not in processed
+        and (
+            str(row.get("fixture_id")) not in processed
+            or processed.get(str(row.get("fixture_id")), {}).get("status") != "processed"
+        )
         and any(str(row.get(flag, "")).lower() == "true" for flag in (
             "statistics_fixtures_available", "statistics_players_available",
             "events_available", "lineups_available",
@@ -479,7 +501,7 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
 
     return {
         "detail_batches": batches_done,
-        "detail_fixtures_processed": batches_done * BATCH_SIZE,
+        "detail_fixtures_processed": min(len(candidates), batches_done * BATCH_SIZE),
         "h2h_requests": h2h_requests_used,
         "match_insights": insight_status,
         "requests_used": client.requests_used - request_start,

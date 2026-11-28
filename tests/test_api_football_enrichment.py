@@ -29,11 +29,13 @@ class DailyApiBudgetTests(unittest.TestCase):
                 "enrichment_requests": 77,
                 "legacy_scanner_requests": 9,
                 "last_legacy_generated_utc": "old",
+                "last_legacy_run_id": "old-run:1",
             }), encoding="utf-8")
             usage = current_daily_usage(path, today)
         self.assertEqual(usage["enrichment_requests"], 0)
         self.assertEqual(usage["legacy_scanner_requests"], 0)
         self.assertEqual(usage["last_legacy_generated_utc"], "")
+        self.assertEqual(usage["last_legacy_run_id"], "")
 
     def test_legacy_requests_are_counted_once_per_scanner_generation(self):
         now = datetime.now(timezone.utc)

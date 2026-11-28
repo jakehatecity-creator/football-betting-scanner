@@ -20,10 +20,24 @@ def main():
     client = ApiFootballClient(budget)
 
     catalogue_status = discover(client=client)
-    remaining = max(0, budget - client.requests_used)
-    fixture_status = sync_fixture_lists(client, max_requests=remaining)
-    remaining = max(0, budget - client.requests_used)
-    detail_status = sync_match_details(client, max_requests=remaining)
+    if catalogue_status.get("catalogue_complete"):
+        remaining = max(0, budget - client.requests_used)
+        fixture_status = sync_fixture_lists(client, max_requests=remaining)
+        remaining = max(0, budget - client.requests_used)
+        detail_status = sync_match_details(client, max_requests=remaining)
+    else:
+        # Never replace a complete fixture database with a partially refreshed
+        # league catalogue. Wait until discovery finishes its pagination.
+        fixture_status = {
+            "requests_used": 0,
+            "skipped": "League discovery is still in progress.",
+            "errors": [],
+        }
+        detail_status = {
+            "requests_used": 0,
+            "skipped": "Waiting for a complete league catalogue.",
+            "errors": [],
+        }
 
     summary = {
         "api_requests_used_by_enrichment": client.requests_used,

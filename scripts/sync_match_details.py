@@ -547,23 +547,53 @@ def build_insights() -> dict:
     }
 
 
+def _needs_detail_retry(row: dict, record: dict) -> bool:
+    status = record.get("status", "")
+    attempts = int(record.get("attempts", 0) or 0)
+    if status == "not_returned":
+        return attempts < 3
+    if status != "processed" or attempts >= 2:
+        return False
+
+    try:
+        match_day = datetime.fromisoformat(str(row.get("match_date", ""))[:10]).date()
+    except ValueError:
+        return False
+    age_days = (datetime.now(timezone.utc).date() - match_day).days
+    if age_days < 0 or age_days > 7:
+        return False
+
+    expected_blocks = (
+        ("statistics_fixtures_available", "has_statistics"),
+        ("statistics_players_available", "has_player_statistics"),
+        ("events_available", "has_events"),
+        ("lineups_available", "has_lineups"),
+    )
+    return any(
+        str(row.get(coverage_field, "")).lower() == "true"
+        and not record.get(available_field, False)
+        for coverage_field, available_field in expected_blocks
+    )
+
+
 def sync_match_details(client, max_requests: int | None = None) -> dict:
     state = read_state()
     fixtures = read_csv_rows(OUT / "historical_fixtures.csv")
     upcoming = read_csv_rows(OUT / "upcoming_fixtures.csv")
     processed = state.setdefault("processed_fixture_ids", {})
-    candidates = [
-        row for row in fixtures
-        if row.get("fixture_id")
-        and (
-            str(row.get("fixture_id")) not in processed
-            or processed.get(str(row.get("fixture_id")), {}).get("status") != "processed"
-        )
-        and any(str(row.get(flag, "")).lower() == "true" for flag in (
+    candidates = []
+    for row in fixtures:
+        fixture_id = str(row.get("fixture_id", ""))
+        if not fixture_id:
+            continue
+        if not any(str(row.get(flag, "")).lower() == "true" for flag in (
             "statistics_fixtures_available", "statistics_players_available",
             "events_available", "lineups_available",
-        ))
-    ]
+        )):
+            continue
+        record = processed.get(fixture_id, {})
+        if fixture_id not in processed or _needs_detail_retry(row, record):
+            candidates.append(row)
     candidates.sort(key=_fixture_order)
 
     budget = max_requests if max_requests is not None else client.daily_budget - client.requests_used

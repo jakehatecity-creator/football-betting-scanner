@@ -29,10 +29,13 @@ WOMEN_MARKERS = (
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
     "女子", "femenina", "feminino",
 )
-YOUTH_MARKERS = ("youth", "junior", "juvenil", "juniores", "sub-", "under ", "academy")
+YOUTH_MARKERS = (
+    "youth", "junior", "juvenil", "juniores", "sub-", "under ", "academy",
+    "premier league 2", "revelacao", "revelación",
+)
 RESERVE_MARKERS = (
     "reserve", "reserves", "second team", "b team", "team b",
-    "ii team", "team ii", "u23 reserve",
+    "ii team", "team ii", "u23 reserve", "reserva", "reserve team",
 )
 
 
@@ -43,7 +46,7 @@ def classify_competition(name: str, country: str = "") -> str:
         return "women"
     if re.search(r"\bu\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
         return "youth"
-    if any(marker in value for marker in RESERVE_MARKERS):
+    if any(marker in value for marker in RESERVE_MARKERS) or re.search(r"\\bii$", name.casefold().strip()):
         return "reserve"
     return "men"
 

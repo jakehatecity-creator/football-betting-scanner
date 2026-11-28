@@ -35,8 +35,8 @@ RECENT_N = 10
 MIN_SAMPLE = 4
 USER_AGENT = "FootballBettingAnalytics/3.1 (personal research; source attribution in README)"
 API_FOOTBALL_BASE = "https://v3.football.api-sports.io"
-API_ODDS_DAYS = 14
-API_ODDS_MAX_PAGES_PER_DAY = 5  # hard cap to stay comfortably below the 100/day free quota
+API_ODDS_DAYS = 3
+API_ODDS_MAX_PAGES_PER_DAY = 3  # free plan allows a maximum page value of 3
 
 
 def fetch_text(url: str, timeout=30) -> str:
@@ -199,7 +199,7 @@ def _market_odds_from_api(payload):
     return out
 
 def get_api_football_odds(today):
-    """Fetch pre-match odds for the next 14 days; max 70 calls/day on the free tier."""
+    """Fetch pre-match odds for the next 3 days; maximum page value is 3 on the free tier."""
     if not os.getenv("API_FOOTBALL_KEY", "").strip():
         print("[INFO] API_FOOTBALL_KEY is not set; using football-data.co.uk odds only.")
         return {}, {"enabled": False, "requests": 0, "matches_with_odds": 0, "error": "missing_secret"}
@@ -212,9 +212,7 @@ def get_api_football_odds(today):
                 requests_made += 1
                 if not isinstance(data, dict): break
                 if data.get("errors"):
-                    errors.append(
-    f"{day} page {page}: {json.dumps(data.get('errors'), ensure_ascii=False)}"
-)
+                    errors.append(f"{day} page {page}: {json.dumps(data.get('errors'), ensure_ascii=False)}")
                     break
                 for item in data.get("response", []) or []:
                     fixture = item.get("fixture", {}) or {}
@@ -361,7 +359,7 @@ def build():
         "low_sample_matches":sum(1 for r in scanner if r["data_quality"]=="LOW_SAMPLE"),
         "source_errors":source_errors,
         "limitations":["Open Matchday does not supply xG, injuries, lineups or odds.",
-                       "API-Football pre-match odds are checked for the next 14 days, with a maximum of 70 requests per run; coverage varies by fixture and bookmaker.",
+                       "API-Football pre-match odds are checked for the next 3 days, with page values capped at 3; coverage varies by fixture and bookmaker and by free-plan date access.",
                        "football-data.co.uk odds are used as a fallback where available.",
                        "EV is computed only where an actual odds quote was found; blank odds are not treated as zero.",
                        "Model is a simple goals-only Poisson baseline, not a validated betting edge."]

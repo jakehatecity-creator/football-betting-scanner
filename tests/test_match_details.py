@@ -155,6 +155,10 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
             row = read_csv_rows(path)[0]
             self.assertEqual(row["home_corners"], "6")
             self.assertEqual(row["home_fouls"], "0")
+            header_before = path.read_text(encoding="utf-8-sig").splitlines()[0]
+            _merge_rows(path, [], ("fixture_id", "event_no"))
+            header_after = path.read_text(encoding="utf-8-sig").splitlines()[0]
+            self.assertEqual(header_after, header_before)
 
     def test_recent_partial_detail_is_retried_but_retry_count_is_bounded(self):
         recent_day = (

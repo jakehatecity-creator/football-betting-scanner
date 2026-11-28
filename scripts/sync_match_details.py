@@ -391,16 +391,28 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
             continue
         pair_key = "-".join(sorted((home_id, away_id)))
         cached = h2h_state.get(pair_key, {})
-        cached_at = cached.get("synced_at")
+        now = datetime.now(timezone.utc)
+        synced_at = cached.get("synced_at")
+        last_attempt_at = cached.get("last_attempt_at")
         cache_is_fresh = False
-        if cached_at:
+        retry_cooldown = False
+        attempts = int(cached.get("attempts", 0) or 0)
+        if synced_at and cached.get("status") == "synced":
             try:
                 cache_is_fresh = (
-                    datetime.now(timezone.utc) - datetime.fromisoformat(cached_at)
+                    now - datetime.fromisoformat(synced_at)
                 ).total_seconds() < 7 * 86400
             except ValueError:
                 cache_is_fresh = False
-        if cache_is_fresh or pair_key in pairs:
+        if last_attempt_at and cached.get("status") == "error":
+            try:
+                retry_cooldown = (
+                    now - datetime.fromisoformat(last_attempt_at)
+                ).total_seconds() < 24 * 3600
+            except ValueError:
+                retry_cooldown = False
+        retry_exhausted = cached.get("status") == "error_final" or attempts >= 3
+        if cache_is_fresh or retry_cooldown or retry_exhausted or pair_key in pairs:
             continue
         pairs[pair_key] = fixture
     ordered = sorted(pairs.items(), key=lambda item: _fixture_order(item[1]))
@@ -419,10 +431,20 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
                     merged[str(row["fixture_id"])] = row
             h2h_state[pair_key] = {
                 "status": "synced",
+                "attempts": 0,
                 "synced_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "matches_returned": len(response),
             }
         except Exception as exc:
+            previous = h2h_state.get(pair_key, {})
+            attempts = int(previous.get("attempts", 0) or 0) + 1
+            h2h_state[pair_key] = {
+                "status": "error" if attempts < 3 else "error_final",
+                "attempts": attempts,
+                "last_attempt_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "last_error": str(exc)[:500],
+            }
+            save_state(state)
             errors.append(f"{pair_key}: {exc}")
             continue
         requests_used += 1

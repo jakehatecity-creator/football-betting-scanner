@@ -678,7 +678,7 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     details_requests_used = client.requests_used - request_start
     remaining_h2h_budget = max(0, budget - details_requests_used)
     h2h_requests_used, h2h_errors = _sync_h2h(
-        client, upcoming, state, min(remaining_h2h_budget, h2h_budget)
+        client, upcoming, state, remaining_h2h_budget
     )
     errors.extend(h2h_errors)
     insight_status = build_insights()

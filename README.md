@@ -71,7 +71,7 @@ The enrichment runner is `scripts/api_football_enrichment.py`. It shares one API
 - `output/upcoming_fixtures.csv` — scheduled fixtures (NS/TBD).
 - `output/fixture_sync_state.json` — resumable league-season import progress.
 
-Every league-season is backfilled and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. When the initial backfill is complete, a rotating daily queue refreshes a 28-day window (14 days back and 14 days ahead) for selected leagues so that finished results and upcoming schedules do not remain frozen at their first import. All requests share one client-side daily budget.
+Every league-season is backfilled and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. When the initial backfill is complete, a rotating daily queue re-fetches the full current-season fixture list (plus 14 days of scheduled fixtures ahead) for selected leagues. This catches results, postponements and rescheduled matches even when their original dates are no longer recent. All requests share one client-side daily budget.
 
 The enrichment runner then processes completed match details in batches of up to 20 fixture IDs using `/fixtures?ids=...`. When the league-season coverage allows, each batch can populate all of the following from one API request:
 

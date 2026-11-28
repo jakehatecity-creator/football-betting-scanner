@@ -198,9 +198,10 @@ def generate_match_insights(upcoming, fixtures, statistics=None, top_n=3):
         valid_goals = [(r, h, a) for r, h, a in valid_goals if h is not None and a is not None]
         if valid_goals:
             scored_hits = sum(
-                1 for r, h, a in valid_goals
-                if (h if ((team_id and str(r.get("home_team_id", "")) == team_id)
-                          or str(r.get("home_team", "")).casefold() == team.casefold()) else a) > 0
+                1 for r, _, _ in valid_goals
+                if (
+                    (_team_values(r, team_id, team, "goals_for") or 0) > 0
+                )
             )
             item = _rate_insight(
                 f"{team} отбеляза гол в {scored_hits} от последните {len(valid_goals)} мача през сезона",

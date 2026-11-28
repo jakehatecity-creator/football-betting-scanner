@@ -27,11 +27,13 @@ MIN_REQUEST_INTERVAL_SECONDS = 6.2
 WOMEN_MARKERS = (
     "women", "woman", "female", "femen", "feminin", "femmin", "frauen", "damen",
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
-    "女子", "femenina", "feminino",
+    "女子", "femenina", "feminino", "femenil", "nwsl", "nadeshiko",
+    "liga f", "f league", "women's",
 )
 YOUTH_MARKERS = (
     "youth", "junior", "juvenil", "juniores", "sub-", "under ", "academy",
-    "premier league 2", "revelacao", "revelación",
+    "premier league 2", "revelacao", "revelación", "primavera",
+    "nachwuchs", "development league",
 )
 RESERVE_MARKERS = (
     "reserve", "reserves", "second team", "b team", "team b",
@@ -44,7 +46,7 @@ def classify_competition(name: str, country: str = "") -> str:
     value = f"{name} {country}".casefold()
     if any(marker in value for marker in WOMEN_MARKERS):
         return "women"
-    if re.search(r"\bu\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
+    if re.search(r"\b(?:u|o)\s?-?\s?\d{2}\b", value) or any(m in value for m in YOUTH_MARKERS):
         return "youth"
     if any(marker in value for marker in RESERVE_MARKERS):
         return "reserve"

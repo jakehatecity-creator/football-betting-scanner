@@ -103,6 +103,12 @@ def _team_values(row, team_id, team_name, metric):
     if metric == "goals_against":
         home_goals, away_goals = _goals(row)
         return away_goals if is_home else home_goals
+    if metric == "cards_total":
+        yellow = _number(row.get(f"{prefix}_yellow_cards"))
+        red = _number(row.get(f"{prefix}_red_cards"))
+        if yellow is None and red is None:
+            return None
+        return (yellow or 0) + (red or 0)
     return _number(row.get(f"{prefix}_{metric}"))
 
 
@@ -147,7 +153,13 @@ def generate_match_insights(upcoming, fixtures, statistics=None, top_n=3):
                 continue
             btts_hits += int(hg > 0 and ag > 0)
             over_hits += int(hg + ag > 2.5)
-            if str(row.get("league_id", "")) == current_league and str(row.get("season", "")) == current_season:
+            row_date = _as_date(row.get("match_date") or row.get("date"))
+            current_start = _as_date(upcoming.get("season_start"))
+            same_season_window = (
+                str(row.get("season", "")) == current_season
+                and (current_start is None or (row_date is not None and row_date >= current_start))
+            )
+            if same_season_window:
                 current_count += 1
             else:
                 previous_count += 1
@@ -193,7 +205,7 @@ def generate_match_insights(upcoming, fixtures, statistics=None, top_n=3):
         # Match-stat trends use the team's own side of each stored fixture.
         stat_metrics = [
             ("corners", "корнера", "CORNERS", 4.5),
-            ("yellow_cards", "жълти картона", "CARDS", 1.5),
+            ("cards_total", "картона", "CARDS", 2.5),
             ("fouls", "фала", "FOULS", 10.5),
         ]
         for metric, label, category, threshold in stat_metrics:

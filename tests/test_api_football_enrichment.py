@@ -46,11 +46,11 @@ class DailyApiBudgetTests(unittest.TestCase):
             }), encoding="utf-8")
             usage = {"last_legacy_generated_utc": "", "last_legacy_run_id": ""}
             count, timestamp, run_id = current_legacy_request_count(
-                run_status, usage, now.date().isoformat(), "1001"
+                run_status, usage, now.date().isoformat(), "1001:1"
             )
             self.assertEqual(count, 6)
             self.assertEqual(timestamp, generated)
-            self.assertEqual(run_id, "1001")
+            self.assertEqual(run_id, "1001:1")
 
             usage["last_legacy_generated_utc"] = timestamp
             usage["last_legacy_run_id"] = run_id
@@ -63,11 +63,11 @@ class DailyApiBudgetTests(unittest.TestCase):
 
             # Two distinct workflow runs may finish within the same second.
             count_third, timestamp_third, run_id_third = current_legacy_request_count(
-                run_status, usage, now.date().isoformat(), "1002"
+                run_status, usage, now.date().isoformat(), "1001:2"
             )
             self.assertEqual(count_third, 6)
             self.assertEqual(timestamp_third, generated)
-            self.assertEqual(run_id_third, "1002")
+            self.assertEqual(run_id_third, "1001:2")
 
 
     def test_zero_budget_client_does_not_fail_until_a_request_is_attempted(self):

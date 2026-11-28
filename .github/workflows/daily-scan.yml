@@ -36,6 +36,8 @@ jobs:
         run: sleep 65
 
       - name: Refresh league catalogue and backfill current-season fixtures
+        id: enrichment
+        continue-on-error: true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           API_ENRICHMENT_DAILY_BUDGET: "80"
@@ -43,6 +45,7 @@ jobs:
 
 
       - name: Commit refreshed data
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,3 +56,9 @@ jobs:
           else
             echo "No data changes to commit"
           fi
+
+      - name: Report enrichment failure after saving progress
+        if: steps.enrichment.outcome == 'failure'
+        run: |
+          echo "Enrichment failed. Any completed progress was committed for the next run."
+          exit 1

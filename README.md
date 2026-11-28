@@ -60,3 +60,17 @@ The scheduled workflow runs league discovery after the existing scanner and rese
 This is the catalogue and insight-engine foundation, not yet the complete historical-statistics importer. The next stage is a resumable fixture/statistics queue that pulls completed fixtures from each league's own current-season start date, then enriches matches with fixture statistics, events and lineups where coverage exists. API-Football returns fixture statistics, events and lineups through separate endpoints, so those details consume additional requests per match. A match with missing coverage remains blank/unknown, never zero.
 
 API-Football's coverage metadata is season-specific and explicitly does not guarantee that every fixture contains all advertised fields. See the [API documentation](https://www.api-football.com/documentation-v3) and [coverage matrix](https://www.api-football.com/coverage).
+
+### Current-season fixture/result backfill
+
+The enrichment runner is `scripts/api_football_enrichment.py`. It shares one API request budget across league discovery and fixture imports:
+
+- `output/league_database.csv` — discovered current-season competitions, category and coverage group.
+- `output/fixtures.csv` — normalized current-season fixture list.
+- `output/historical_fixtures.csv` — completed matches only (FT/AET/PEN/AWD/WO).
+- `output/upcoming_fixtures.csv` — scheduled fixtures (NS/TBD).
+- `output/fixture_sync_state.json` — resumable league-season import progress.
+
+Every league-season is requested once during the initial backfill and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. The daily run processes only as many league-seasons as fit inside the shared request budget.
+
+The current enrichment stage imports fixture metadata and results only. Per-match fixture statistics, events, lineups, player-level duels and historical H2H requests are separate API work items and are not represented as available until their importer is added. Missing statistics remain blank rather than zero.

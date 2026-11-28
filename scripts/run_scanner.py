@@ -215,6 +215,7 @@ def get_api_football_odds(today):
                     errors.append(f"{day} page {page}: {json.dumps(data.get('errors'), ensure_ascii=False)}")
                     break
                 for item in data.get("response", []) or []:
+                    print("[DEBUG] API fixture:", json.dumps(item, ensure_ascii=False)[:3000])
                     fixture = item.get("fixture", {}) or {}
                     teams = item.get("teams", {}) or {}
                     home = (teams.get("home", {}) or {}).get("name", "")

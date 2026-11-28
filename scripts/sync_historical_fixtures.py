@@ -215,8 +215,15 @@ def sync_fixture_lists(
             continue
         key = f"{league_id}:{season}"
         record = synced.get(key, {})
-        if record.get("status") in {"synced", "skipped_missing_season_start"}:
+        if record.get("status") == "synced":
             continue
+        if record.get("status") == "skipped_missing_season_start":
+            # Reconsider a previously skipped league when the API starts
+            # publishing its current-season start date.
+            if league.get("season_start"):
+                synced.pop(key, None)
+            else:
+                continue
         if client.requests_used - request_start >= initial_slots:
             break
         if not league.get("season_start"):

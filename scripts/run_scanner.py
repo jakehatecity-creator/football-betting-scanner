@@ -35,7 +35,7 @@ RECENT_N = 10
 MIN_SAMPLE = 4
 USER_AGENT = "FootballBettingAnalytics/3.1 (personal research; source attribution in README)"
 API_FOOTBALL_BASE = "https://v3.football.api-sports.io"
-API_ODDS_DAYS = 3
+API_ODDS_DAYS = 2
 API_ODDS_MAX_PAGES_PER_DAY = 3  # free plan allows a maximum page value of 3
 
 

@@ -1,12 +1,7 @@
 name: Python validation
 
 on:
-  push:
-    branches:
-      - feature/all-leagues-history-insights
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

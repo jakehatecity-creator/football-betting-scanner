@@ -199,18 +199,20 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
         save_json(OUT / "league_discovery_status.json", status)
         return status
 
-    page = int(state.get("next_page", 1) or 1)
     errors = []
-    while client.requests_used - request_start < min(
+    remaining_budget = min(
         budget, max(0, client.daily_budget - request_start)
-    ):
+    )
+    if remaining_budget > 0:
         try:
-            payload = client.get("leagues", {"current": "true", "page": page})
+            # The /leagues endpoint returns the active-season catalogue in one
+            # response; the API does not expose a page parameter for this route.
+            payload = client.get("leagues", {"current": "true"})
             response = payload.get("response") or []
-            paging = payload.get("paging") or {}
-            total_pages = int(paging.get("total") or page)
-            state["total_pages"] = total_pages
+            if not isinstance(response, list) or not response:
+                raise RuntimeError("API returned no active leagues; retaining the last complete catalogue.")
 
+            downloaded = {}
             for item in response:
                 league = item.get("league") or {}
                 country = item.get("country") or {}
@@ -224,13 +226,15 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
                 if league_id is None:
                     continue
                 fixture_coverage = coverage.get("fixtures") or {}
-                row = {
+                downloaded[str(league_id)] = {
                     "league_id": league_id,
                     "league_name": league.get("name", ""),
                     "country": country.get("name", ""),
                     "country_code": country.get("code", ""),
                     "league_type": league.get("type", ""),
-                    "category": classify_competition(league.get("name", ""), country.get("name", "")),
+                    "category": classify_competition(
+                        league.get("name", ""), country.get("name", "")
+                    ),
                     "season": current.get("year", ""),
                     "season_start": current.get("start", ""),
                     "season_end": current.get("end", ""),
@@ -238,36 +242,36 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
                     "coverage_score": score,
                     "events_available": bool(fixture_coverage.get("events")),
                     "lineups_available": bool(fixture_coverage.get("lineups")),
-                    "fixture_statistics_available": bool(fixture_coverage.get("statistics_fixtures")),
-                    "player_statistics_available": bool(fixture_coverage.get("statistics_players")),
+                    "fixture_statistics_available": bool(
+                        fixture_coverage.get("statistics_fixtures")
+                    ),
+                    "player_statistics_available": bool(
+                        fixture_coverage.get("statistics_players")
+                    ),
                     "predictions_available": bool(coverage.get("predictions")),
                     "odds_available": bool(coverage.get("odds")),
                     "standings_available": bool(coverage.get("standings")),
                     "players_available": bool(coverage.get("players")),
                     "injuries_available": bool(coverage.get("injuries")),
                 }
-                target_catalogue = (
-                    state.setdefault("refresh_leagues", {})
-                    if state.get("refresh_in_progress")
-                    else state.setdefault("leagues", {})
-                )
-                target_catalogue[str(league_id)] = row
 
-            page += 1
-            state["next_page"] = page
-            # Persist after every page so an interrupted run resumes at the
-            # next page rather than repeating the entire day's API work.
+            if not downloaded:
+                raise RuntimeError("API response contained no competitions with an active season.")
+
+            if state.get("refresh_in_progress"):
+                state["leagues"] = downloaded
+                state.pop("refresh_leagues", None)
+            else:
+                state["leagues"] = downloaded
+            state["completed_at"] = now.isoformat(timespec="seconds")
+            state["refresh_in_progress"] = False
+            state["next_page"] = 1
+            state["total_pages"] = 1
             save_json(state_path, state)
-            if not response or page > total_pages:
-                if state.get("refresh_in_progress"):
-                    state["leagues"] = state.pop("refresh_leagues", {})
-                state["completed_at"] = now.isoformat(timespec="seconds")
-                state["refresh_in_progress"] = False
-                state["next_page"] = 1
-                break
         except Exception as exc:
-            errors.append(f"page {page}: {exc}")
-            break
+            errors.append(f"league catalogue: {exc}")
+    else:
+        errors.append("league catalogue: daily request budget exhausted; retaining the last complete catalogue.")
 
     leagues = list(state.get("leagues", {}).values())
     leagues.sort(key=lambda x: (x["group"], x["category"], x["country"], x["league_name"]))

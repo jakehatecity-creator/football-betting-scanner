@@ -3,7 +3,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+from scripts.discover_leagues import ApiFootballClient, discover
 from scripts.api_football_enrichment import (
     available_daily_budget,
     current_daily_usage,
@@ -66,6 +68,63 @@ class DailyApiBudgetTests(unittest.TestCase):
             self.assertEqual(count_third, 6)
             self.assertEqual(timestamp_third, generated)
             self.assertEqual(run_id_third, "1002")
+
+
+    def test_zero_budget_client_does_not_fail_until_a_request_is_attempted(self):
+        with patch.dict("os.environ", {}, clear=True):
+            client = ApiFootballClient(0)
+            self.assertEqual(client.requests_used, 0)
+            with self.assertRaisesRegex(RuntimeError, "Daily enrichment request budget"):
+                client.get("leagues", {"current": "true"})
+
+    def test_weekly_catalogue_refresh_keeps_last_complete_catalogue(self):
+        old_timestamp = (
+            datetime.now(timezone.utc) - timedelta(days=8)
+        ).isoformat(timespec="seconds")
+        old_league = {
+            "league_id": "39",
+            "league_name": "Premier League",
+            "country": "England",
+            "country_code": "GB",
+            "league_type": "League",
+            "category": "men",
+            "season": "2026",
+            "season_start": "2026-08-01",
+            "season_end": "2027-05-30",
+            "group": "A",
+            "coverage_score": "9",
+        }
+
+        class NoBudgetClient:
+            daily_budget = 0
+            requests_used = 0
+
+        with TemporaryDirectory() as temp_dir:
+            out = Path(temp_dir)
+            with patch("scripts.discover_leagues.OUT", out):
+                (out / "league_discovery_state.json").write_text(json.dumps({
+                    "next_page": 1,
+                    "total_pages": 10,
+                    "leagues": {"39": old_league},
+                    "completed_at": old_timestamp,
+                    "refresh_in_progress": False,
+                }), encoding="utf-8")
+                with patch("scripts.discover_leagues.write_league_csv") as write_csv:
+                    status = discover(client=NoBudgetClient())
+                self.assertTrue(status["catalogue_complete"])
+                self.assertTrue(status["refresh_in_progress"])
+                self.assertEqual(status["league_count"], 1)
+                self.assertEqual(
+                    status["message"] if "message" in status else "",
+                    "",
+                )
+                write_csv.assert_called_once()
+                self.assertEqual(write_csv.call_args.args[1][0]["league_id"], "39")
+                state = json.loads(
+                    (out / "league_discovery_state.json").read_text(encoding="utf-8")
+                )
+                self.assertEqual(state["leagues"]["39"]["league_name"], "Premier League")
+                self.assertEqual(state["refresh_leagues"], {})
 
 
 if __name__ == "__main__":

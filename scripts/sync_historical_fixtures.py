@@ -145,13 +145,13 @@ def _merge_fixtures(existing: dict[str, dict], response: list[dict], league: dic
 
 
 def _persist_fixture_snapshot(all_rows: dict[str, dict]) -> None:
-    _persist_fixture_snapshot(all_rows)
     rows = list(all_rows.values())
     rows.sort(key=lambda row: (
         row.get("match_date", ""),
         row.get("league_name", ""),
         row.get("home_team", ""),
     ))
+    write_csv_rows(OUT / "fixtures.csv", rows, FIXTURE_FIELDS)
 
 
 def _ordered_catalogue(catalogue: list[dict]) -> list[dict]:

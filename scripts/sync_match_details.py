@@ -419,6 +419,7 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
     errors = []
     requests_used = 0
     for pair_key, fixture in ordered[:max_requests]:
+        requests_used += 1
         try:
             payload = client.get("fixtures/headtohead", {
                 "h2h": f'{fixture["home_team_id"]}-{fixture["away_team_id"]}',
@@ -447,7 +448,6 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
             save_state(state)
             errors.append(f"{pair_key}: {exc}")
             continue
-        requests_used += 1
         write_csv_rows(
             OUT / "h2h_fixtures.csv",
             sorted(merged.values(), key=lambda r: (r.get("match_date", ""), str(r.get("fixture_id", "")))),

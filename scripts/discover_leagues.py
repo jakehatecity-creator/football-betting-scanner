@@ -29,7 +29,7 @@ WOMEN_MARKERS = (
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
 )
 YOUTH_MARKERS = ("youth", "junior", "juvenil", "juniores", "sub-", "under ")
-RESERVE_MARKERS = ("reserve", "reserves", "second team", "ii league", "b team", "team b")
+RESERVE_MARKERS = ("reserve", "reserves", "second team", "b team", "team b", "ii team", "team ii")
 
 
 def classify_competition(name: str, country: str = "") -> str:

@@ -78,7 +78,9 @@ def current_legacy_request_count(
             timezone.utc
         ).date().isoformat()
     except ValueError:
-        return 0, str(usage.get("last_legacy_generated_utc", "") or "")
+        return 0, str(usage.get("last_legacy_generated_utc", "") or ""), str(
+            usage.get("last_legacy_run_id", "") or ""
+        )
     if generated_day != today:
         return 0, str(usage.get("last_legacy_generated_utc", "") or ""), str(
             usage.get("last_legacy_run_id", "") or ""

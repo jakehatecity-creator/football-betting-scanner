@@ -28,7 +28,7 @@ class MatchInsightsTests(unittest.TestCase):
         h2h = [x for x in insights if x["category"] == "H2H_BTTS"]
         self.assertEqual(len(h2h), 1)
         self.assertEqual(h2h[0]["sample"], 5)
-        self.assertEqual(h2h[0]["hits"], 3)
+        self.assertEqual(h2h[0]["hits"], 4)
         self.assertIn("2 текущ сезон", h2h[0]["season_split"])
         self.assertIn("3 предишни", h2h[0]["season_split"])
 

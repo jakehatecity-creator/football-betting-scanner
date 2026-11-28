@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "15 6 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - feature/all-leagues-history-insights
+    paths:
+      - "scripts/api_football_enrichment.py"
 
 permissions:
   contents: write

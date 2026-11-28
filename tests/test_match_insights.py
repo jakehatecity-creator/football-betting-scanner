@@ -168,6 +168,8 @@ class CompetitionClassificationTests(unittest.TestCase):
     def test_ordinary_league_defaults_to_men(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Premier League", "England"), "men")
+        self.assertEqual(classify_competition("EFL Championship", "England"), "men")
+        self.assertEqual(classify_competition("EFL League One", "England"), "men")
         self.assertEqual(classify_competition("Serie B", "Italy"), "men")
         self.assertEqual(classify_competition("Liga II", "Romania"), "men")
         self.assertEqual(classify_competition("Bayern II", "Germany"), "men")

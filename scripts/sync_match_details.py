@@ -483,8 +483,9 @@ def build_insights() -> dict:
         for row in stats_rows if row.get("fixture_id")
     }
 
-    # Sum player-level duels by team for each fixture. Missing player values
-    # remain unknown; they are not converted into zero.
+    # Aggregate duels only when every player who may have appeared has
+    # duel coverage. A partial sum must never look like a team total.
+    duel_groups = {}
     for player in player_rows:
         fixture_id = str(player.get("fixture_id", ""))
         fixture_info = fixture_info_by_id.get(fixture_id)
@@ -496,16 +497,31 @@ def build_insights() -> dict:
         side = "home" if team_id == home_id else ("away" if team_id == away_id else "")
         if not side:
             continue
+        try:
+            minutes = float(player.get("minutes")) if player.get("minutes") not in ("", None) else None
+        except (TypeError, ValueError):
+            minutes = None
+        # Unused substitutes (0 minutes) do not need duel values.
+        if minutes == 0:
+            continue
+        duel_groups.setdefault((fixture_id, side), []).append(player)
+
+    for (fixture_id, side), players in duel_groups.items():
+        complete_rows = []
+        complete = True
+        for player in players:
+            total = _safe_int(player.get("duels_total"))
+            won = _safe_int(player.get("duels_won"))
+            lost = _safe_int(player.get("duels_lost"))
+            if total is None or won is None or lost is None:
+                complete = False
+                break
+            complete_rows.append((won, lost))
+        if not complete or not complete_rows:
+            continue
         target = stats_map.setdefault(fixture_id, {"fixture_id": fixture_id})
-        for metric in ("duels_won", "duels_lost"):
-            value = player.get(metric)
-            try:
-                number = float(value) if value not in ("", None) else None
-            except (TypeError, ValueError):
-                number = None
-            if number is not None:
-                key = f"{side}_{metric}"
-                target[key] = float(target.get(key, 0) or 0) + number
+        target[f"{side}_duels_won"] = sum(row[0] for row in complete_rows)
+        target[f"{side}_duels_lost"] = sum(row[1] for row in complete_rows)
 
     output = []
     for fixture in upcoming:

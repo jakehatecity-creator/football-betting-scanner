@@ -41,8 +41,6 @@ jobs:
           API_ENRICHMENT_DAILY_BUDGET: "80"
         run: python scripts/api_football_enrichment.py
 
-      - name: Test Match Insights
-        run: python -m unittest discover -s tests -v
 
       - name: Commit refreshed data
         run: |

@@ -221,6 +221,9 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
 
             page += 1
             state["next_page"] = page
+            # Persist after every page so an interrupted run resumes at the
+            # next page rather than repeating the entire day's API work.
+            save_json(state_path, state)
             if not response or page > total_pages:
                 state["completed_at"] = now.isoformat(timespec="seconds")
                 state["refresh_in_progress"] = False

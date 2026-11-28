@@ -95,6 +95,55 @@ class MatchInsightsTests(unittest.TestCase):
         }
         self.assertEqual(_h2h_rows(self.upcoming, [future_h2h]), [])
 
+    def test_h2h_does_not_fall_back_to_names_when_fixture_ids_are_present(self):
+        from scripts.match_insights import _h2h_rows
+
+        incomplete_ids = {
+            "fixture_id": 78,
+            "match_date": "2026-10-01",
+            "home_team_id": 1, "home_team": "Alpha",
+            "away_team_id": "", "away_team": "Beta",
+            "home_goals": 1, "away_goals": 1, "status": "FT",
+        }
+        self.assertEqual(_h2h_rows(self.upcoming, [incomplete_ids]), [])
+
+    def test_team_form_requires_matching_ids_when_available(self):
+        from scripts.match_insights import _team_recent
+
+        wrong_team = {
+            "fixture_id": 79,
+            "match_date": "2026-10-01",
+            "league_id": 10, "season": 2026,
+            "home_team_id": 101, "home_team": "Alpha",
+            "away_team_id": 3, "away_team": "Other",
+            "home_goals": 2, "away_goals": 0, "status": "FT",
+        }
+        self.assertEqual(_team_recent(self.upcoming, [wrong_team], "home"), [])
+
+    def test_missing_red_card_stat_is_not_assumed_to_be_zero(self):
+        from scripts.match_insights import _team_values
+
+        row = {
+            "home_team_id": 1, "home_team": "Alpha",
+            "away_team_id": 2, "away_team": "Beta",
+            "home_yellow_cards": 2, "home_red_cards": "",
+        }
+        self.assertIsNone(_team_values(row, 1, "Alpha", "cards_total"))
+
+    def test_fewer_than_three_matches_do_not_create_insights(self):
+        fixtures = [
+            {
+                "fixture_id": idx + 1,
+                "match_date": f"2026-11-{10+idx:02d}",
+                "league_id": 10, "season": 2026,
+                "home_team_id": 1, "home_team": "Alpha",
+                "away_team_id": 3, "away_team": "Other",
+                "home_goals": 1, "away_goals": 0, "status": "FT",
+            }
+            for idx in range(2)
+        ]
+        self.assertEqual(generate_match_insights(self.upcoming, fixtures), [])
+
 
 class CompetitionClassificationTests(unittest.TestCase):
     def test_womens_competitions_are_separated(self):
@@ -116,6 +165,7 @@ class CompetitionClassificationTests(unittest.TestCase):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Premier League", "England"), "men")
         self.assertEqual(classify_competition("Serie B", "Italy"), "men")
+        self.assertEqual(classify_competition("Liga II", "Romania"), "men")
 
     def test_coverage_groups_require_actual_match_data(self):
         from scripts.discover_leagues import classify_quality

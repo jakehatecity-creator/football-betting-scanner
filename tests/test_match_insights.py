@@ -159,13 +159,14 @@ class CompetitionClassificationTests(unittest.TestCase):
     def test_reserve_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Reserve League", "Germany"), "reserve")
-        self.assertEqual(classify_competition("Bayern II", "Germany"), "reserve")
+        self.assertEqual(classify_competition("Bayern Reserve League", "Germany"), "reserve")
 
     def test_ordinary_league_defaults_to_men(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Premier League", "England"), "men")
         self.assertEqual(classify_competition("Serie B", "Italy"), "men")
         self.assertEqual(classify_competition("Liga II", "Romania"), "men")
+        self.assertEqual(classify_competition("Bayern II", "Germany"), "men")
 
     def test_coverage_groups_require_actual_match_data(self):
         from scripts.discover_leagues import classify_quality

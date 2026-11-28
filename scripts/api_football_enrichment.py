@@ -6,7 +6,8 @@ import json
 import os
 
 from discover_leagues import ApiFootballClient, discover
-from sync_historical_fixtures import sync_fixture_lists\nfrom sync_match_details import sync_match_details
+from sync_historical_fixtures import sync_fixture_lists
+from sync_match_details import sync_match_details
 
 
 def main():
@@ -24,7 +25,9 @@ def main():
         "api_request_budget": budget,
         "requests_remaining": max(0, budget - client.requests_used),
         "catalogue": catalogue_status,
-        "fixture_backfill": fixture_status,\n        "match_details": detail_status,\n        "next_stage": "live statistics, odds and prediction model calibration",
+        "fixture_backfill": fixture_status,
+        "match_details": detail_status,
+        "next_stage": "live statistics, odds and prediction model calibration",
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 

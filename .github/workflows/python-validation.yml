@@ -2,6 +2,12 @@ name: Python validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/all-leagues-history-insights
+    paths:
+      - "scripts/**"
+      - "tests/**"
 
 permissions:
   contents: read

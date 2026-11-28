@@ -115,7 +115,8 @@ def _team_values(row, team_id, team_name, metric):
 
 
 def _rate_insight(text, hits, sample, category, source_scope, season_split=None):
-    if sample <= 0:
+    # Avoid promoting one- or two-match coincidences as a useful pattern.
+    if sample < 3:
         return None
     rate = hits / sample
     # Extreme rates with a larger sample rank above small-sample coincidences.

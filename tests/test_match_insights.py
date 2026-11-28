@@ -71,5 +71,23 @@ class MatchInsightsTests(unittest.TestCase):
         self.assertLessEqual(len(result), 3)
 
 
+class CompetitionClassificationTests(unittest.TestCase):
+    def test_womens_competitions_are_separated(self):
+        from scripts.discover_leagues import classify_competition
+        self.assertEqual(classify_competition("Premier League Women", "England"), "women")
+
+    def test_youth_competitions_are_separated(self):
+        from scripts.discover_leagues import classify_competition
+        self.assertEqual(classify_competition("U19 League", "Bulgaria"), "youth")
+
+    def test_reserve_competitions_are_separated(self):
+        from scripts.discover_leagues import classify_competition
+        self.assertEqual(classify_competition("Reserve League", "Germany"), "reserve")
+
+    def test_ordinary_league_defaults_to_men(self):
+        from scripts.discover_leagues import classify_competition
+        self.assertEqual(classify_competition("Premier League", "England"), "men")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -125,6 +125,55 @@ class DailyApiBudgetTests(unittest.TestCase):
                 self.assertEqual(state["refresh_leagues"], {})
 
 
+    def test_league_discovery_uses_supported_single_request_without_page(self):
+        league_item = {
+            "league": {"id": 39, "name": "Premier League", "type": "League"},
+            "country": {"name": "England", "code": "GB"},
+            "seasons": [{
+                "year": 2026,
+                "start": "2026-08-01",
+                "end": "2027-05-30",
+                "current": True,
+                "coverage": {
+                    "fixtures": {
+                        "events": True,
+                        "lineups": True,
+                        "statistics_fixtures": True,
+                        "statistics_players": True,
+                    },
+                    "predictions": True,
+                },
+            }],
+        }
+
+        class CatalogueClient:
+            daily_budget = 80
+            requests_used = 0
+
+            def __init__(self):
+                self.params = []
+
+            def get(self, endpoint, params):
+                self.params.append((endpoint, params))
+                self.requests_used += 1
+                return {"response": [league_item]}
+
+        with TemporaryDirectory() as temp_dir:
+            out = Path(temp_dir)
+            client = CatalogueClient()
+            with patch("scripts.discover_leagues.OUT", out):
+                status = discover(client=client)
+
+            self.assertTrue(status["catalogue_complete"])
+            self.assertEqual(status["league_count"], 1)
+            self.assertEqual(client.params, [("leagues", {"current": "true"})])
+            import csv
+            with (out / "league_database.csv").open(encoding="utf-8-sig") as file:
+                rows = list(csv.DictReader(file))
+            self.assertEqual(rows[0]["league_id"], "39")
+            self.assertEqual(rows[0]["category"], "men")
+            self.assertEqual(rows[0]["group"], "A")
+
     def test_api_reported_daily_remaining_reduces_client_allowance(self):
         client = ApiFootballClient(80)
         client.requests_used = 1

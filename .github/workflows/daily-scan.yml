@@ -16,14 +16,14 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -32,14 +32,44 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python scripts/run_scanner.py
 
+      - name: Wait for the previous API request window to expire
+        run: sleep 65
+
+      - name: Refresh league catalogue and backfill current-season fixtures
+        id: enrichment
+        continue-on-error: true
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          API_ENRICHMENT_DAILY_BUDGET: "80"
+        run: python scripts/api_football_enrichment.py
+
+
+      - name: Archive generated data snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: football-data-${{ github.run_id }}
+          path: output/*.csv
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Commit refreshed data
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add output/
           if ! git diff --cached --quiet; then
             git commit -m "Update scheduled football data"
-            git push
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "No data changes to commit"
           fi
+
+      - name: Report enrichment failure after saving progress
+        if: steps.enrichment.outcome == 'failure'
+        run: |
+          echo "Enrichment failed. Any completed progress was committed for the next run."
+          exit 1

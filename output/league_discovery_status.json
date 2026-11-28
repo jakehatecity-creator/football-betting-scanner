@@ -1,0 +1,25 @@
+{
+  "generated_utc": "2026-11-28T15:55:58+00:00",
+  "catalogue_complete": false,
+  "refresh_due": false,
+  "league_count": 0,
+  "group_counts": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+  },
+  "category_counts": {
+    "men": 0,
+    "women": 0,
+    "youth": 0,
+    "reserve": 0
+  },
+  "requests_used": 1,
+  "next_page": 1,
+  "total_pages": null,
+  "errors": [
+    "page 1: {\"page\": \"The Page field do not exist.\"}"
+  ],
+  "refresh_in_progress": false,
+  "note": "Coverage is season-specific and advertised availability does not guarantee every fixture contains every field. During weekly refresh, the last complete catalogue remains active until the replacement is fully downloaded."
+}

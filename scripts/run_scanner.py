@@ -212,7 +212,9 @@ def get_api_football_odds(today):
                 requests_made += 1
                 if not isinstance(data, dict): break
                 if data.get("errors"):
-                    errors.append(f"{day} page {page}: API returned errors")
+                    errors.append(
+    f"{day} page {page}: {json.dumps(data.get('errors'), ensure_ascii=False)}"
+)
                     break
                 for item in data.get("response", []) or []:
                     fixture = item.get("fixture", {}) or {}

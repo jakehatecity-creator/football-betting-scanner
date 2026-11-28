@@ -111,8 +111,12 @@ def main():
 
     usage = current_daily_usage(USAGE_FILE, today)
     github_run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    github_run_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1").strip()
+    run_identity = (
+        f"{github_run_id}:{github_run_attempt}" if github_run_id else ""
+    )
     new_legacy_requests, legacy_timestamp, legacy_run_id = current_legacy_request_count(
-        OUT / "run_status.json", usage, today, github_run_id
+        OUT / "run_status.json", usage, today, run_identity
     )
     usage["legacy_scanner_requests"] = (
         int(usage.get("legacy_scanner_requests", 0) or 0) + new_legacy_requests

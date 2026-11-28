@@ -638,6 +638,19 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     )
     errors.extend(h2h_errors)
     insight_status = build_insights()
+    remaining_detail_fixtures = 0
+    for row in fixtures:
+        fixture_id = str(row.get("fixture_id", ""))
+        if not fixture_id:
+            continue
+        if not any(str(row.get(flag, "")).lower() == "true" for flag in (
+            "statistics_fixtures_available", "statistics_players_available",
+            "events_available", "lineups_available",
+        )):
+            continue
+        record = processed.get(fixture_id, {})
+        if fixture_id not in processed or _needs_detail_retry(row, record):
+            remaining_detail_fixtures += 1
 
     return {
         "detail_batches": batches_done,
@@ -645,6 +658,6 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
         "h2h_requests": h2h_requests_used,
         "match_insights": insight_status,
         "requests_used": client.requests_used - request_start,
-        "remaining_detail_fixtures": max(0, len(candidates) - batches_done * BATCH_SIZE),
+        "remaining_detail_fixtures": remaining_detail_fixtures,
         "errors": errors[:20],
     }

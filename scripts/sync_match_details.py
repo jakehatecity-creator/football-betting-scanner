@@ -207,8 +207,14 @@ def normalize_player_statistics(fixture: dict, fixture_info: dict) -> list[dict]
                 "minutes": games.get("minutes", ""),
                 "position": games.get("position", ""),
                 "rating": games.get("rating", ""),
-                "started": str(not bool(games.get("substitute"))).lower(),
-                "substitute": str(bool(games.get("substitute"))).lower(),
+                "started": (
+                    str(not bool(games.get("substitute"))).lower()
+                    if games.get("substitute") is not None else ""
+                ),
+                "substitute": (
+                    str(bool(games.get("substitute"))).lower()
+                    if games.get("substitute") is not None else ""
+                ),
                 "shots_total": shots.get("total", ""),
                 "shots_on_target": shots.get("on", ""),
                 "goals": goals.get("total", ""),

@@ -36,6 +36,16 @@ def main():
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
+    errors = []
+    errors.extend(catalogue_status.get("errors", []) or [])
+    errors.extend(fixture_status.get("errors", []) or [])
+    errors.extend(detail_status.get("errors", []) or [])
+    if errors:
+        raise RuntimeError(
+            f"Enrichment finished with {len(errors)} error(s); "
+            "partial progress was saved for the next run."
+        )
+
 
 if __name__ == "__main__":
     main()

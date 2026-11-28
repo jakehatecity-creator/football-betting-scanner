@@ -292,10 +292,9 @@ def sync_fixture_lists(
             refresh_attempts += 1
             try:
                 payload = client.get("fixtures", {
-                payload = client.get("fixtures", {
                     "league": league["league_id"],
                     "season": league["season"],
-                    "from": max(_date_part(league.get("season_start")), rolling_from),
+                    "from": window_from,
                     "to": to_date,
                 })
                 response = payload.get("response") or []

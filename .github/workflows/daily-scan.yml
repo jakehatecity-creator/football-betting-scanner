@@ -10,6 +10,7 @@ on:
       - feature/all-leagues-history-insights
     paths:
       - "scripts/api_football_enrichment.py"
+      - "scripts/discover_leagues.py"
 
 permissions:
   contents: write

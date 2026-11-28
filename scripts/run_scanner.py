@@ -35,7 +35,7 @@ RECENT_N = 10
 MIN_SAMPLE = 4
 USER_AGENT = "FootballBettingAnalytics/3.1 (personal research; source attribution in README)"
 API_FOOTBALL_BASE = "https://v3.football.api-sports.io"
-API_ODDS_DAYS = 2
+API_ODDS_DAYS = 3
 API_ODDS_MAX_PAGES_PER_DAY = 3  # free plan allows a maximum page value of 3
 
 
@@ -215,7 +215,6 @@ def get_api_football_odds(today):
                     errors.append(f"{day} page {page}: {json.dumps(data.get('errors'), ensure_ascii=False)}")
                     break
                 for item in data.get("response", []) or []:
-                    print("[DEBUG] API fixture:", json.dumps(item, ensure_ascii=False)[:3000])
                     fixture = item.get("fixture", {}) or {}
                     teams = item.get("teams", {}) or {}
                     home = (teams.get("home", {}) or {}).get("name", "")
@@ -254,6 +253,14 @@ def odds_index(rows):
 def get_odd(row, *keys):
     v = num(row, *keys)
     return v if v and v > 1.0 else None
+
+def fair_odds(prob):
+    """No-margin decimal fair odds from model probability (1 / p)."""
+    try:
+        p = float(prob)
+        return round(1.0 / p, 2) if 0 < p <= 1 else ""
+    except (TypeError, ValueError, ZeroDivisionError):
+        return ""
 
 def ev(prob, odds):
     if prob is None or odds is None: return None
@@ -331,6 +338,14 @@ def build():
                 "p_home_win_pct":pct(probs["p_home"]),"p_draw_pct":pct(probs["p_draw"]),
                 "p_away_win_pct":pct(probs["p_away"]),"p_over25_pct":pct(probs["p_over25"]),
                 "p_under25_pct":pct(probs["p_under25"]),"p_btts_yes_pct":pct(probs["p_btts_yes"]),
+                "p_btts_no_pct":pct(1.0-probs["p_btts_yes"]) if probs["p_btts_yes"] is not None else "",
+                "fair_odds_home":fair_odds(probs["p_home"]),
+                "fair_odds_draw":fair_odds(probs["p_draw"]),
+                "fair_odds_away":fair_odds(probs["p_away"]),
+                "fair_odds_over25":fair_odds(probs["p_over25"]),
+                "fair_odds_under25":fair_odds(probs["p_under25"]),
+                "fair_odds_btts_yes":fair_odds(probs["p_btts_yes"]),
+                "fair_odds_btts_no":fair_odds(1.0-probs["p_btts_yes"]) if probs["p_btts_yes"] is not None else "",
                 "odds_home":odds_h or "","odds_draw":odds_d or "","odds_away":odds_a or "",
                 "odds_over25":odds_o or "","odds_under25":odds_u or "",
                 "odds_source":odds_source,
@@ -363,6 +378,8 @@ def build():
                        "API-Football pre-match odds are checked for the next 3 days, with page values capped at 3; coverage varies by fixture and bookmaker and by free-plan date access.",
                        "football-data.co.uk odds are used as a fallback where available.",
                        "EV is computed only where an actual odds quote was found; blank odds are not treated as zero.",
+                       "Fair odds are calculated as 1 / model probability, with no bookmaker margin; available only for modelled markets.",
+                       "Currently modelled fair-odds markets: 1X2, Over/Under 2.5 goals, BTTS Yes/No.",
                        "Model is a simple goals-only Poisson baseline, not a validated betting edge."]
     }
     (OUT/"run_status.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")

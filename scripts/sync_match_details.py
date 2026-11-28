@@ -13,7 +13,10 @@ import math
 from datetime import datetime, timezone
 from pathlib import Path
 
-from match_insights import generate_match_insights
+try:
+    from .match_insights import generate_match_insights
+except ImportError:  # Running the enrichment script directly from scripts/.
+    from match_insights import generate_match_insights
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"

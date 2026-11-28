@@ -58,9 +58,11 @@ def _h2h_rows(upcoming, fixtures):
         row_away_id = str(row.get("away_team_id", ""))
         row_home = str(row.get("home_team", "")).casefold()
         row_away = str(row.get("away_team", "")).casefold()
+        ids_available = bool(home_id and away_id and row_home_id and row_away_id)
         same_pair = (
-            (home_id and away_id and {home_id, away_id} == {row_home_id, row_away_id})
-            or (home_name and away_name and {home_name, away_name} == {row_home, row_away})
+            {home_id, away_id} == {row_home_id, row_away_id}
+            if ids_available
+            else bool(home_name and away_name and {home_name, away_name} == {row_home, row_away})
         )
         if same_pair and _completed_before(row, cutoff):
             candidates.append(row)

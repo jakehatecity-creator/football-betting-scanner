@@ -57,7 +57,7 @@ The feature branch `feature/all-leagues-history-insights` adds a non-destructive
 - `scripts/match_insights.py` generates up to three evidence-ranked insights. Team form is restricted to the upcoming fixture's league and season. H2H is the latest five meetings across seasons, with the current-season versus earlier/other-season split recorded separately.
 - `tests/test_match_insights.py` checks the H2H season split, current-season-only form and three-insight limit.
 
-The scheduled workflow runs the legacy scanner first, waits for the previous API request window to cool down, then runs the enrichment orchestrator with a maximum budget of 80 requests. The discovery and import queues are resumable. Discovery refreshes its catalogue weekly after a completed pass. Fixture import also rotates through recently played and upcoming dates to update results, postponements and newly announced fixtures. The remaining request budget is used for batched match details and H2H refreshes.
+The scheduled workflow runs the legacy scanner first, waits for the previous API request window to cool down, then runs the enrichment orchestrator. The enrichment budget is capped at 80 requests per UTC day and is additionally tracked in `output/api_enrichment_usage.json` across repeat workflow runs. The ledger counts the legacy scanner's API-Football odds requests from `run_status.json`, so repeated manual runs cannot each spend a fresh 80-request allowance. The discovery and import queues are resumable. Discovery refreshes its catalogue weekly after a completed pass. Fixture import rotates through leagues and re-fetches the full current season (plus 14 days of scheduled fixtures ahead) to update results, postponements and rescheduled matches. Remaining daily requests are used for batched match details and H2H refreshes.
 
 API-Football's coverage metadata is season-specific and explicitly does not guarantee that every fixture contains all advertised fields. See the [API documentation](https://www.api-football.com/documentation-v3) and [coverage matrix](https://www.api-football.com/coverage).
 
@@ -81,6 +81,7 @@ The enrichment runner then processes completed match details in batches of up to
 - `output/match_player_statistics.csv` — player minutes, rating, goals, assists, passing, tackles, duels won/total/lost, dribbles, fouls drawn/committed and cards.
 - `output/h2h_fixtures.csv` — latest five meetings across competitions/seasons, fetched once per distinct team pair.
 - `output/match_insights.csv` — up to three evidence-ranked insights for each upcoming match. Team form is based only on the current league season; H2H is across the latest five meetings and marks the current-season versus earlier/other-season split.
+- `output/api_enrichment_usage.json` — persisted UTC-day API request ledger shared across workflow runs.
 
 Progress is tracked in `output/match_details_state.json`. The detail queue prioritizes A/B/C league groups and does not invent missing fields. A missing fixture response is retried on a later run; successful detail responses are cached. H2H pairs are refreshed at least weekly. If coverage is unavailable for a particular competition or match, the corresponding values remain blank.
 

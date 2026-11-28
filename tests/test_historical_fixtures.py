@@ -130,5 +130,53 @@ class HistoricalFixtureTests(unittest.TestCase):
                 self.assertGreaterEqual(second_client.calls[0][1]["to"], match_date)
 
 
+    def test_failed_league_import_is_not_retried_within_24_hours(self):
+        class FailingClient:
+            daily_budget = 5
+
+            def __init__(self):
+                self.requests_used = 0
+
+            def get(self, endpoint, params):
+                self.requests_used += 1
+                raise RuntimeError("API temporarily unavailable")
+
+        class NoCallClient:
+            daily_budget = 5
+            requests_used = 0
+
+            def get(self, endpoint, params):
+                raise AssertionError("League request should be in retry cooldown")
+
+        with TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            with patch.object(sync, "OUT", output_dir):
+                sync.write_csv_rows(
+                    output_dir / "league_database.csv",
+                    [self.league],
+                    [
+                        "league_id", "league_name", "country", "group", "category",
+                        "season", "season_start", "season_end",
+                        "fixture_statistics_available", "player_statistics_available",
+                        "events_available", "lineups_available",
+                    ],
+                )
+
+                first = sync.sync_fixture_lists(
+                    FailingClient(), max_requests=1, refresh_budget=0
+                )
+                state = sync.read_json(output_dir / "fixture_sync_state.json", {})
+                record = state["synced"]["39:2026"]
+                self.assertEqual(record["status"], "initial_error")
+                self.assertEqual(record["attempts"], 1)
+                self.assertEqual(len(first["errors"]), 1)
+
+                second = sync.sync_fixture_lists(
+                    NoCallClient(), max_requests=1, refresh_budget=0
+                )
+                self.assertEqual(second["requests_used"], 0)
+                self.assertEqual(second["errors"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

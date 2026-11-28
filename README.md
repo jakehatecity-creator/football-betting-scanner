@@ -73,4 +73,13 @@ The enrichment runner is `scripts/api_football_enrichment.py`. It shares one API
 
 Every league-season is requested once during the initial backfill and keyed by `league_id:season`. A fixture is retained only when its match date is on or after that league's API-provided season start date. The daily run processes only as many league-seasons as fit inside the shared request budget.
 
-The current enrichment stage imports fixture metadata and results only. Per-match fixture statistics, events, lineups, player-level duels and historical H2H requests are separate API work items and are not represented as available until their importer is added. Missing statistics remain blank rather than zero.
+The enrichment runner then processes completed match details in batches of up to 20 fixture IDs using `/fixtures?ids=...`. When the league-season coverage allows, each batch can populate all of the following from one API request:
+
+- `output/match_statistics.csv` — team shots, shots on target/off target, blocked shots, possession, corners, fouls, offsides, yellow/red cards, saves and passing statistics.
+- `output/match_events.csv` — goals, cards, substitutions, VAR events, player/assist and minute (including added time).
+- `output/match_lineups.csv` — formations, coaches, starting XI and substitutes.
+- `output/match_player_statistics.csv` — player minutes, rating, goals, assists, passing, tackles, duels won/total/lost, dribbles, fouls drawn/committed and cards.
+- `output/h2h_fixtures.csv` — latest five meetings across competitions/seasons, fetched once per distinct team pair.
+- `output/match_insights.csv` — up to three evidence-ranked insights for each upcoming match. Team form is based only on the current league season; H2H is across the latest five meetings and marks the current-season versus earlier/other-season split.
+
+Progress is tracked in `output/match_details_state.json`. The detail queue prioritizes A/B/C league groups and does not invent missing fields. If coverage is unavailable for a particular competition or match, the corresponding values remain blank.

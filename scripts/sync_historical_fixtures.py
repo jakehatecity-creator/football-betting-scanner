@@ -144,6 +144,16 @@ def _merge_fixtures(existing: dict[str, dict], response: list[dict], league: dic
     return added_or_updated
 
 
+def _persist_fixture_snapshot(all_rows: dict[str, dict]) -> None:
+    _persist_fixture_snapshot(all_rows)
+    rows = list(all_rows.values())
+    rows.sort(key=lambda row: (
+        row.get("match_date", ""),
+        row.get("league_name", ""),
+        row.get("home_team", ""),
+    ))
+
+
 def _ordered_catalogue(catalogue: list[dict]) -> list[dict]:
     group_order = {"A": 0, "B": 1, "C": 2}
     return sorted(
@@ -232,6 +242,7 @@ def sync_fixture_lists(
                 "synced_at": now.isoformat(timespec="seconds"),
             }
             skipped_missing_start += 1
+            save_json(state_path, state)
             continue
         try:
             payload = client.get("fixtures", {"league": league_id, "season": season})
@@ -249,6 +260,8 @@ def sync_fixture_lists(
                 "last_window_refresh_date": "",
             }
             initial_synced_today += 1
+            save_json(state_path, state)
+            _persist_fixture_snapshot(all_rows)
         except Exception as exc:
             errors.append(f"{key} initial import: {exc}")
 
@@ -260,6 +273,7 @@ def sync_fixture_lists(
         and league.get("season_start")
     ]
     refresh_done = 0
+    refresh_attempts = 0
     if refresh_candidates and refresh_slots:
         cursor = int(state.get("refresh_cursor", 0)) % len(refresh_candidates)
         rotated = refresh_candidates[cursor:] + refresh_candidates[:cursor]
@@ -267,9 +281,10 @@ def sync_fixture_lists(
         to_date = (today + timedelta(days=REFRESH_DAYS_AHEAD)).isoformat()
 
         for league in rotated:
-            if refresh_done >= refresh_slots:
+            if refresh_attempts >= refresh_slots:
                 break
-            key = f'{league.get("league_id")}:{league.get("season")}'
+            key = f'{league.get("league_id')}:{league.get("season")}'
+            refresh_attempts += 1
             try:
                 payload = client.get("fixtures", {
                     "league": league["league_id"],
@@ -283,9 +298,11 @@ def sync_fixture_lists(
                 synced[key]["last_window_refresh_at"] = now.isoformat(timespec="seconds")
                 synced[key]["window_fixture_count"] = len(response)
                 refresh_done += 1
+                save_json(state_path, state)
+                _persist_fixture_snapshot(all_rows)
             except Exception as exc:
                 errors.append(f"{key} recent refresh: {exc}")
-        state["refresh_cursor"] = (cursor + refresh_done) % len(refresh_candidates)
+        state["refresh_cursor"] = (cursor + refresh_attempts) % len(refresh_candidates)
 
     rows = list(all_rows.values())
     rows.sort(key=lambda row: (

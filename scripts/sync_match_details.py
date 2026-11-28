@@ -271,8 +271,9 @@ def normalize_h2h_fixture(item: dict, pair_key: str) -> dict | None:
 
 
 def _merge_rows(path: Path, new_rows: list[dict], key_fields: tuple[str, ...]) -> None:
-    if not new_rows and not path.exists():
-        write_csv_rows(path, [], list(key_fields))
+    if not new_rows:
+        if not path.exists():
+            write_csv_rows(path, [], list(key_fields))
         return
     merged = {}
     for row in read_csv_rows(path):

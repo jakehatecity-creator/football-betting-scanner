@@ -120,9 +120,9 @@ def write_league_csv(path: Path, leagues: list[dict]) -> None:
         writer.writerows(leagues)
 
 
-def discover(daily_budget: int | None = None) -> dict:
+def discover(client: ApiFootballClient | None = None, daily_budget: int | None = None) -> dict:
     budget = daily_budget or int(os.getenv("API_ENRICHMENT_DAILY_BUDGET", DEFAULT_DAILY_BUDGET))
-    client = ApiFootballClient(budget)
+    client = client or ApiFootballClient(budget)
     state_path = OUT / "league_discovery_state.json"
     state = load_state(state_path)
     now = datetime.now(timezone.utc)

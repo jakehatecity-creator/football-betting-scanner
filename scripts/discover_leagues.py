@@ -79,6 +79,20 @@ class ApiFootballClient:
         self.daily_budget = max(0, int(daily_budget))
         self.requests_used = 0
         self.last_request_at = None
+        self.server_daily_remaining: int | None = None
+
+    def apply_rate_limit_headers(self, headers) -> None:
+        """Reduce the local allowance when API-Football reports less quota left."""
+        value = headers.get("x-ratelimit-requests-remaining")
+        if value is None:
+            return
+        try:
+            remaining = max(0, int(value))
+        except (TypeError, ValueError):
+            return
+        self.server_daily_remaining = remaining
+        # requests_used includes the response whose headers are being processed.
+        self.daily_budget = min(self.daily_budget, self.requests_used + remaining)
 
     def get(self, endpoint: str, params: dict) -> dict:
         if self.requests_used >= self.daily_budget:
@@ -98,6 +112,7 @@ class ApiFootballClient:
         self.last_request_at = time.monotonic()
         try:
             with urlopen(request, timeout=30) as response:
+                self.apply_rate_limit_headers(response.headers)
                 payload = json.loads(response.read().decode("utf-8", errors="replace"))
         except (HTTPError, URLError, TimeoutError) as exc:
             raise RuntimeError(f"API-Football request failed: {exc}") from exc
@@ -186,7 +201,9 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
 
     page = int(state.get("next_page", 1) or 1)
     errors = []
-    while client.requests_used - request_start < budget:
+    while client.requests_used - request_start < min(
+        budget, max(0, client.daily_budget - request_start)
+    ):
         try:
             payload = client.get("leagues", {"current": "true", "page": page})
             response = payload.get("response") or []

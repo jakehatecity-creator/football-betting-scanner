@@ -83,7 +83,7 @@ def read_state() -> dict:
         value.setdefault("failed_batches", {})
         return value
     except (OSError, json.JSONDecodeError):
-        return {"processed_fixture_ids": {}, "h2h_pairs": {}}
+        return {"processed_fixture_ids": {}, "h2h_pairs": {}, "failed_batches": {}}
 
 
 def save_state(state: dict) -> None:

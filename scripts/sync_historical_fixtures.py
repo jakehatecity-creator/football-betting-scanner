@@ -259,7 +259,8 @@ def sync_fixture_lists(
                 continue
             if int(record.get("attempts", 0) or 0) >= 3 and elapsed < 7 * 86400:
                 continue
-        if client.requests_used - request_start >= initial_slots:
+        available_now = max(0, client.daily_budget - request_start)
+        if client.requests_used - request_start >= min(initial_slots, available_now):
             break
         if not league.get("season_start"):
             synced[key] = {
@@ -327,6 +328,8 @@ def sync_fixture_lists(
 
         for league in rotated:
             if refresh_attempts >= refresh_slots:
+                break
+            if client.requests_used >= client.daily_budget:
                 break
             key = f'{league.get("league_id")}:{league.get("season")}'
             window_from = _date_part(league.get("season_start"))

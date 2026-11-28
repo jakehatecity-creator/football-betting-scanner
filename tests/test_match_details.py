@@ -1,5 +1,8 @@
 import json
 import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts.sync_match_details import (
     normalize_events,
@@ -7,6 +10,9 @@ from scripts.sync_match_details import (
     normalize_lineups,
     normalize_player_statistics,
     normalize_statistics,
+    _merge_rows,
+    _needs_detail_retry,
+    _safe_int,
 )
 
 
@@ -109,6 +115,67 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
         self.assertEqual(row["season"], 2023)
         self.assertEqual(row["source_scope"], "H2H_LAST5_ALL_SEASONS")
         self.assertEqual(row["home_goals"], 1)
+
+
+    def test_api_pass_statistics_labels_are_normalized(self):
+        fixture = {"statistics": [{
+            "team": {"id": 10},
+            "statistics": [
+                {"type": "Total passes", "value": 500},
+                {"type": "Passes accurate", "value": 430},
+                {"type": "Passes %", "value": "86%"},
+            ],
+        }]}
+        row = normalize_statistics(fixture, self.fixture_info)
+        self.assertEqual(row["home_total_passes"], 500)
+        self.assertEqual(row["home_accurate_passes"], 430)
+        self.assertEqual(row["home_pass_accuracy_pct"], "86")
+
+    def test_duel_numbers_are_parsed_safely(self):
+        self.assertEqual(_safe_int("10.0"), 10)
+        self.assertIsNone(_safe_int(None))
+        self.assertIsNone(_safe_int("not available"))
+
+    def test_merge_keeps_old_values_when_new_response_is_blank(self):
+        with TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "statistics.csv"
+            _merge_rows(path, [{
+                "fixture_id": "321",
+                "home_corners": "6",
+                "home_fouls": "12",
+            }], ("fixture_id",))
+            _merge_rows(path, [{
+                "fixture_id": "321",
+                "home_corners": "",
+                "home_fouls": 0,
+            }], ("fixture_id",))
+            from scripts.sync_match_details import read_csv_rows
+            row = read_csv_rows(path)[0]
+            self.assertEqual(row["home_corners"], "6")
+            self.assertEqual(row["home_fouls"], "0")
+
+    def test_recent_partial_detail_is_retried_but_retry_count_is_bounded(self):
+        recent_day = (
+            datetime.now(timezone.utc).date() - timedelta(days=2)
+        ).isoformat()
+        row = {
+            "match_date": recent_day,
+            "statistics_fixtures_available": "true",
+            "events_available": "true",
+            "lineups_available": "false",
+            "statistics_players_available": "false",
+        }
+        record = {
+            "status": "processed",
+            "attempts": 1,
+            "has_statistics": True,
+            "has_events": False,
+            "has_lineups": False,
+            "has_player_statistics": False,
+        }
+        self.assertTrue(_needs_detail_retry(row, record))
+        record["attempts"] = 2
+        self.assertFalse(_needs_detail_retry(row, record))
 
 
 if __name__ == "__main__":

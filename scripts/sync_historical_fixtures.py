@@ -257,7 +257,8 @@ def sync_fixture_lists(
                     if str(row.get("league_id")) == league_id
                     and str(row.get("season")) == season
                 ),
-                "last_window_refresh_date": "",
+                # The full-season import already refreshed this league today.
+                "last_window_refresh_date": today.isoformat(),
             }
             initial_synced_today += 1
             save_json(state_path, state)

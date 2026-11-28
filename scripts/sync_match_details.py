@@ -75,11 +75,12 @@ def write_csv_rows(path: Path, rows: list[dict], fields: list[str] | None = None
 def read_state() -> dict:
     path = OUT / "match_details_state.json"
     if not path.exists():
-        return {"processed_fixture_ids": {}, "h2h_pairs": {}}
+        return {"processed_fixture_ids": {}, "h2h_pairs": {}, "failed_batches": {}}
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
         value.setdefault("processed_fixture_ids", {})
         value.setdefault("h2h_pairs", {})
+        value.setdefault("failed_batches", {})
         return value
     except (OSError, json.JSONDecodeError):
         return {"processed_fixture_ids": {}, "h2h_pairs": {}}
@@ -681,16 +682,53 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     fixtures_processed = 0
 
     # Each /fixtures?ids= call returns details for up to 20 completed matches.
+    failed_batches = state.setdefault("failed_batches", {})
     index = 0
     while index < len(candidates) and client.requests_used - request_start < detail_budget:
         batch = candidates[index:index + BATCH_SIZE]
+        batch_key = ",".join(str(row.get("fixture_id")) for row in batch)
+        previous = failed_batches.get(batch_key, {})
+        previous_status = previous.get("status", "")
+        previous_attempt_at = previous.get("last_attempt_at")
+        try:
+            elapsed = (
+                datetime.now(timezone.utc) - datetime.fromisoformat(previous_attempt_at)
+            ).total_seconds() if previous_attempt_at else float("inf")
+        except ValueError:
+            elapsed = float("inf")
+
+        # Keep a broken batch from blocking the rest of the queue. Retry a
+        # normal error after 24h and a three-attempt failure after 7 days.
+        in_cooldown = (
+            previous_status == "error" and elapsed < 24 * 3600
+        ) or (
+            previous_status == "error_final" and elapsed < 7 * 86400
+        )
+        if in_cooldown:
+            index += BATCH_SIZE
+            continue
+
         try:
             processed_count, _ = _match_detail_batch(client, batch, state)
             batches_done += 1
             fixtures_processed += processed_count
+            failed_batches.pop(batch_key, None)
             save_state(state)
         except Exception as exc:
-            errors.append(f'fixture batch {batch[0].get("fixture_id")}: {exc}')
+            attempts = int(previous.get("attempts", 0) or 0)
+            if elapsed >= 7 * 86400:
+                attempts = 0
+            attempts += 1
+            failed_batches[batch_key] = {
+                "status": "error" if attempts < 3 else "error_final",
+                "attempts": attempts,
+                "last_attempt_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "last_error": str(exc)[:500],
+            }
+            save_state(state)
+            errors.append(f'fixture batch {batch_key}: {exc}')
+            # Avoid hammering the API after an endpoint-level failure; later
+            # batches will be processed on the next scheduled run.
             break
         index += BATCH_SIZE
 

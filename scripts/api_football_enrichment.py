@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Quota-aware API-Football enrichment orchestrator with a persisted UTC-day ledger."""
+
+# Also serves as the narrowly scoped trigger for a one-off feature-branch data refresh.
 from __future__ import annotations
 
 import json

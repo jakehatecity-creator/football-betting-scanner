@@ -188,6 +188,8 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
 
     def test_h2h_api_error_is_backed_off_for_24_hours(self):
         class FailingClient:
+            daily_budget = 1
+
             def __init__(self):
                 self.requests_used = 0
 
@@ -196,6 +198,7 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
                 raise RuntimeError("temporary API failure")
 
         class NoCallClient:
+            daily_budget = 1
             requests_used = 0
 
             def get(self, endpoint, params):

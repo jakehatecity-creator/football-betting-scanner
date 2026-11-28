@@ -1,0 +1,55 @@
+name: Refresh scanner snapshot only
+
+on:
+  push:
+    branches:
+      - feature/all-leagues-history-insights
+    paths:
+      - ".github/workflows/refresh-scanner-snapshot.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/all-leagues-history-insights
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh free-source scanner data (no API key)
+        run: python scripts/run_scanner.py
+
+      - name: Upload refreshed CSV snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-scanner-snapshot-${{ github.run_id }}
+          path: |
+            output/upcoming_scanner.csv
+            output/team_metrics.csv
+            output/historical_results.csv
+            output/run_status.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit refreshed scanner outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/upcoming_scanner.csv output/team_metrics.csv output/historical_results.csv output/run_status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh free-source scanner snapshot"
+            git fetch origin feature/all-leagues-history-insights
+            git rebase origin/feature/all-leagues-history-insights
+            git push origin HEAD:feature/all-leagues-history-insights
+          else
+            echo "Scanner outputs are already up to date"
+          fi

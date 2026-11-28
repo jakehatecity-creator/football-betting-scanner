@@ -1,0 +1,17 @@
+{
+  "generated_utc": "2026-11-28T10:51:21+00:00",
+  "season": "2627",
+  "lookahead_days": 365,
+  "competitions_configured": 7,
+  "upcoming_matches_scanned": 1441,
+  "team_profiles": 150,
+  "matches_with_odds": 0,
+  "low_sample_matches": 55,
+  "source_errors": [],
+  "limitations": [
+    "Open Matchday does not supply xG, injuries, lineups or odds.",
+    "football-data.co.uk odds are available only for mapped leagues and may be updated only periodically.",
+    "EV is computed only where an actual odds quote was found; blank odds are not treated as zero.",
+    "Model is a simple goals-only Poisson baseline, not a validated betting edge."
+  ]
+}

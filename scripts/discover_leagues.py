@@ -22,7 +22,8 @@ OUT = ROOT / "output"
 OUT.mkdir(exist_ok=True)
 BASE_URL = "https://v3.football.api-sports.io"
 USER_AGENT = "FootballBettingAnalytics/4.0"
-DEFAULT_DAILY_BUDGET = 80  # Keep a buffer for the legacy odds scan (max ~9 calls).\nMIN_REQUEST_INTERVAL_SECONDS = 6.2
+DEFAULT_DAILY_BUDGET = 80  # Keep a buffer for the legacy odds scan (max ~9 calls).
+MIN_REQUEST_INTERVAL_SECONDS = 6.2
 WOMEN_MARKERS = (
     "women", "woman", "femen", "feminin", "femmin", "frauen", "damen",
     "damallsvenskan", "dames", "ladies", "w-league", "super league women",
@@ -65,15 +66,24 @@ class ApiFootballClient:
         if not self.api_key:
             raise RuntimeError("API_FOOTBALL_KEY is missing from the environment.")
         self.daily_budget = daily_budget
-        self.requests_used = 0\n        self.last_request_at = None\n
+        self.requests_used = 0
+        self.last_request_at = None
+
     def get(self, endpoint: str, params: dict) -> dict:
         if self.requests_used >= self.daily_budget:
             raise RuntimeError("Daily enrichment request budget reached.")
-        if self.last_request_at is not None:\n            elapsed = time.monotonic() - self.last_request_at\n            if elapsed < MIN_REQUEST_INTERVAL_SECONDS:\n                time.sleep(MIN_REQUEST_INTERVAL_SECONDS - elapsed)\n        query = urlencode(params)\n        request = Request(
+        if self.last_request_at is not None:
+            elapsed = time.monotonic() - self.last_request_at
+            if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
+                time.sleep(MIN_REQUEST_INTERVAL_SECONDS - elapsed)
+        query = urlencode(params)
+        request = Request(
             f"{BASE_URL}/{endpoint.lstrip('/')}?{query}",
             headers={"x-apisports-key": self.api_key, "User-Agent": USER_AGENT},
         )
-        self.requests_used += 1\n        self.last_request_at = time.monotonic()\n        try:
+        self.requests_used += 1
+        self.last_request_at = time.monotonic()
+        try:
             with urlopen(request, timeout=30) as response:
                 payload = json.loads(response.read().decode("utf-8", errors="replace"))
         except (HTTPError, URLError, TimeoutError) as exc:

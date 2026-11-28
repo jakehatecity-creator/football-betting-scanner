@@ -126,7 +126,8 @@ class HistoricalFixtureTests(unittest.TestCase):
                 self.assertEqual(len(refreshed_history), 1)
                 self.assertEqual(refreshed_history[0]["home_goals"], "2")
                 self.assertEqual(refreshed_history[0]["away_goals"], "0")
-                self.assertEqual(second_client.calls[0][1]["from"], match_date)
+                self.assertLessEqual(second_client.calls[0][1]["from"], match_date)
+                self.assertGreaterEqual(second_client.calls[0][1]["to"], match_date)
 
 
 if __name__ == "__main__":

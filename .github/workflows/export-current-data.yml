@@ -1,0 +1,28 @@
+name: Export current scanner data
+
+on:
+  push:
+    branches:
+      - feature/all-leagues-history-insights
+    paths:
+      - ".github/workflows/export-current-data.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main data snapshot
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Upload scanner CSV snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: scanner-csv-snapshot
+          path: output/*.csv
+          if-no-files-found: error
+          retention-days: 7

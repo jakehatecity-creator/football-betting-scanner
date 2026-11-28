@@ -1,16 +1,23 @@
 {
-  "generated_utc": "2026-11-28T10:51:21+00:00",
+  "generated_utc": "2026-11-28T11:23:53+00:00",
   "season": "2627",
   "lookahead_days": 365,
   "competitions_configured": 7,
   "upcoming_matches_scanned": 1441,
   "team_profiles": 150,
   "matches_with_odds": 0,
+  "api_football_odds": {
+    "enabled": false,
+    "requests": 0,
+    "matches_with_odds": 0,
+    "error": "missing_secret"
+  },
   "low_sample_matches": 55,
   "source_errors": [],
   "limitations": [
     "Open Matchday does not supply xG, injuries, lineups or odds.",
-    "football-data.co.uk odds are available only for mapped leagues and may be updated only periodically.",
+    "API-Football pre-match odds are checked for the next 14 days, with a maximum of 70 requests per run; coverage varies by fixture and bookmaker.",
+    "football-data.co.uk odds are used as a fallback where available.",
     "EV is computed only where an actual odds quote was found; blank odds are not treated as zero.",
     "Model is a simple goals-only Poisson baseline, not a validated betting edge."
   ]

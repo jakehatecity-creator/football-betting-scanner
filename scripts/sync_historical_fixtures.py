@@ -256,10 +256,7 @@ def sync_fixture_lists(
     if refresh_candidates and refresh_slots:
         cursor = int(state.get("refresh_cursor", 0)) % len(refresh_candidates)
         rotated = refresh_candidates[cursor:] + refresh_candidates[:cursor]
-        from_date = max(
-            _date_part(ordered[0].get("season_start")) if ordered else today.isoformat(),
-            (today - timedelta(days=REFRESH_DAYS_BACK)).isoformat(),
-        )
+        rolling_from = (today - timedelta(days=REFRESH_DAYS_BACK)).isoformat()
         to_date = (today + timedelta(days=REFRESH_DAYS_AHEAD)).isoformat()
 
         for league in rotated:
@@ -270,7 +267,7 @@ def sync_fixture_lists(
                 payload = client.get("fixtures", {
                     "league": league["league_id"],
                     "season": league["season"],
-                    "from": max(_date_part(league.get("season_start")), from_date),
+                    "from": max(_date_part(league.get("season_start")), rolling_from),
                     "to": to_date,
                 })
                 response = payload.get("response") or []

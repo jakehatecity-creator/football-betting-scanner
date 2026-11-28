@@ -206,12 +206,26 @@ def sync_fixture_lists(
     }
 
     request_start = client.requests_used
+    # Drop state for leagues no longer in the current API catalogue.
+    for stale_key in list(synced):
+        if stale_key not in valid_keys:
+            synced.pop(stale_key, None)
+
     total_budget = (
         max(0, min(max_requests, client.daily_budget - request_start))
         if max_requests is not None
         else max(0, client.daily_budget - request_start)
     )
-    refresh_slots = min(max(0, refresh_budget), total_budget)
+    rolling_from = (today - timedelta(days=REFRESH_DAYS_BACK)).isoformat()
+    rolling_to = (today + timedelta(days=REFRESH_DAYS_AHEAD)).isoformat()
+    refresh_capacity = sum(
+        1 for league in ordered
+        if synced.get(f'{league.get("league_id")}:{league.get("season")}', {}).get("status") == "synced"
+        and synced.get(f'{league.get("league_id")}:{league.get("season")}', {}).get("last_window_refresh_date") != today.isoformat()
+        and league.get("season_start")
+        and _date_part(league.get("season_start")) <= rolling_to
+    )
+    refresh_slots = min(max(0, refresh_budget), total_budget, refresh_capacity)
     initial_slots = max(0, total_budget - refresh_slots)
     errors = []
     initial_synced_today = 0
@@ -279,8 +293,7 @@ def sync_fixture_lists(
     if refresh_candidates and refresh_slots:
         cursor = int(state.get("refresh_cursor", 0)) % len(refresh_candidates)
         rotated = refresh_candidates[cursor:] + refresh_candidates[:cursor]
-        rolling_from = (today - timedelta(days=REFRESH_DAYS_BACK)).isoformat()
-        to_date = (today + timedelta(days=REFRESH_DAYS_AHEAD)).isoformat()
+        to_date = rolling_to
 
         for league in rotated:
             if refresh_attempts >= refresh_slots:

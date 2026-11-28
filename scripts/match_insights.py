@@ -207,6 +207,8 @@ def generate_match_insights(upcoming, fixtures, statistics=None, top_n=3):
             ("corners", "корнера", "CORNERS", 4.5),
             ("cards_total", "картона", "CARDS", 2.5),
             ("fouls", "фала", "FOULS", 10.5),
+            ("duels_won", "спечелени дуела", "DUELS_WON", 25.0),
+            ("duels_lost", "загубени дуела", "DUELS_LOST", 25.0),
         ]
         for metric, label, category, threshold in stat_metrics:
             values = []

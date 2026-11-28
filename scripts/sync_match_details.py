@@ -268,11 +268,21 @@ def _merge_rows(path: Path, new_rows: list[dict], key_fields: tuple[str, ...]) -
     if not new_rows and not path.exists():
         write_csv_rows(path, [], list(key_fields))
         return
-    existing = read_csv_rows(path)
     merged = {}
-    for row in existing + new_rows:
+    for row in read_csv_rows(path):
         key = tuple(str(row.get(field, "")) for field in key_fields)
         merged[key] = row
+    for row in new_rows:
+        key = tuple(str(row.get(field, "")) for field in key_fields)
+        if key not in merged:
+            merged[key] = row
+            continue
+        # A partial or delayed API response must not erase previously collected
+        # values. Only non-empty new fields replace cached values.
+        merged[key] = {
+            **merged[key],
+            **{name: value for name, value in row.items() if value not in ("", None)},
+        }
     rows = list(merged.values())
     rows.sort(key=lambda r: tuple(str(r.get(k, "")) for k in key_fields))
     write_csv_rows(path, rows)

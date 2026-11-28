@@ -149,12 +149,16 @@ class CompetitionClassificationTests(unittest.TestCase):
     def test_womens_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Premier League Women", "England"), "women")
+        self.assertEqual(classify_competition("NWSL", "USA"), "women")
+        self.assertEqual(classify_competition("Liga F", "Spain"), "women")
 
     def test_youth_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("U19 League", "Bulgaria"), "youth")
         self.assertEqual(classify_competition("U-21 League", "England"), "youth")
         self.assertEqual(classify_competition("Premier League 2", "England"), "youth")
+        self.assertEqual(classify_competition("Primavera 1", "Italy"), "youth")
+        self.assertEqual(classify_competition("O21 League", "Netherlands"), "youth")
 
     def test_reserve_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition

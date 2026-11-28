@@ -42,19 +42,30 @@ class DailyApiBudgetTests(unittest.TestCase):
                 "generated_utc": generated,
                 "api_football_odds": {"requests": 6},
             }), encoding="utf-8")
-            usage = {"last_legacy_generated_utc": ""}
-            count, timestamp = current_legacy_request_count(
-                run_status, usage, now.date().isoformat()
+            usage = {"last_legacy_generated_utc": "", "last_legacy_run_id": ""}
+            count, timestamp, run_id = current_legacy_request_count(
+                run_status, usage, now.date().isoformat(), "1001"
             )
             self.assertEqual(count, 6)
             self.assertEqual(timestamp, generated)
+            self.assertEqual(run_id, "1001")
 
             usage["last_legacy_generated_utc"] = timestamp
-            count_again, timestamp_again = current_legacy_request_count(
-                run_status, usage, now.date().isoformat()
+            usage["last_legacy_run_id"] = run_id
+            count_again, timestamp_again, run_id_again = current_legacy_request_count(
+                run_status, usage, now.date().isoformat(), "1001"
             )
             self.assertEqual(count_again, 0)
             self.assertEqual(timestamp_again, generated)
+            self.assertEqual(run_id_again, "1001")
+
+            # Two distinct workflow runs may finish within the same second.
+            count_third, timestamp_third, run_id_third = current_legacy_request_count(
+                run_status, usage, now.date().isoformat(), "1002"
+            )
+            self.assertEqual(count_third, 6)
+            self.assertEqual(timestamp_third, generated)
+            self.assertEqual(run_id_third, "1002")
 
 
 if __name__ == "__main__":

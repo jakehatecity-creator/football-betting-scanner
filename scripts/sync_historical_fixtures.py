@@ -270,7 +270,8 @@ def sync_fixture_lists(
     refresh_candidates = [
         league for league in ordered
         if f'{league.get("league_id")}:{league.get("season")}' in synced
-        and synced[f'{league.get("league_id')}:{league.get("season")}'].get("status") == "synced"
+        and synced[f'{league.get("league_id")}:{league.get("season")}'].get("status") == "synced"
+        and synced[f'{league.get("league_id")}:{league.get("season")}'].get("last_window_refresh_date") != today.isoformat()
         and league.get("season_start")
     ]
     refresh_done = 0
@@ -284,9 +285,13 @@ def sync_fixture_lists(
         for league in rotated:
             if refresh_attempts >= refresh_slots:
                 break
-            key = f'{league.get("league_id')}:{league.get("season")}'
+            key = f'{league.get("league_id")}:{league.get("season")}'
+            window_from = max(_date_part(league.get("season_start")), rolling_from)
+            if window_from > to_date:
+                continue
             refresh_attempts += 1
             try:
+                payload = client.get("fixtures", {
                 payload = client.get("fixtures", {
                     "league": league["league_id"],
                     "season": league["season"],

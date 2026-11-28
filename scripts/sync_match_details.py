@@ -429,6 +429,8 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
     errors = []
     requests_used = 0
     for pair_key, fixture in ordered[:max_requests]:
+        if client.requests_used >= client.daily_budget:
+            break
         requests_used += 1
         try:
             payload = client.get("fixtures/headtohead", {
@@ -670,9 +672,11 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
             candidates.append(row)
     candidates.sort(key=_fixture_order)
 
-    budget = max_requests if max_requests is not None else client.daily_budget - client.requests_used
-    if budget < 0:
-        budget = 0
+    available_now = max(0, client.daily_budget - client.requests_used)
+    budget = (
+        min(max(0, max_requests), available_now)
+        if max_requests is not None else available_now
+    )
     # Reserve roughly one fifth of the remaining budget for all-season H2H queries.
     h2h_budget = min(max(0, len(upcoming)), int(math.ceil(budget * 0.2)))
     detail_budget = max(0, budget - h2h_budget)
@@ -684,7 +688,11 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
     # Each /fixtures?ids= call returns details for up to 20 completed matches.
     failed_batches = state.setdefault("failed_batches", {})
     index = 0
-    while index < len(candidates) and client.requests_used - request_start < detail_budget:
+    while (
+        index < len(candidates)
+        and client.requests_used - request_start < detail_budget
+        and client.requests_used < client.daily_budget
+    ):
         batch = candidates[index:index + BATCH_SIZE]
         batch_key = ",".join(str(row.get("fixture_id")) for row in batch)
         previous = failed_batches.get(batch_key, {})
@@ -733,7 +741,10 @@ def sync_match_details(client, max_requests: int | None = None) -> dict:
         index += BATCH_SIZE
 
     details_requests_used = client.requests_used - request_start
-    remaining_h2h_budget = max(0, budget - details_requests_used)
+    remaining_h2h_budget = min(
+        max(0, budget - details_requests_used),
+        max(0, client.daily_budget - client.requests_used),
+    )
     h2h_requests_used, h2h_errors = _sync_h2h(
         client, upcoming, state, remaining_h2h_budget
     )

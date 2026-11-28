@@ -71,6 +71,31 @@ class MatchInsightsTests(unittest.TestCase):
         self.assertLessEqual(len(result), 3)
 
 
+    def test_team_names_do_not_override_mismatching_team_ids_in_h2h(self):
+        from scripts.match_insights import _h2h_rows
+
+        wrong_pair = {
+            "fixture_id": 77,
+            "match_date": "2026-10-01",
+            "home_team_id": 101, "home_team": "Alpha",
+            "away_team_id": 202, "away_team": "Beta",
+            "home_goals": 1, "away_goals": 1, "status": "FT",
+        }
+        self.assertEqual(_h2h_rows(self.upcoming, [wrong_pair]), [])
+
+    def test_h2h_is_limited_to_matches_before_kickoff(self):
+        from scripts.match_insights import _h2h_rows
+
+        future_h2h = {
+            "fixture_id": 88,
+            "match_date": "2026-11-30",
+            "home_team_id": 1, "home_team": "Alpha",
+            "away_team_id": 2, "away_team": "Beta",
+            "home_goals": 2, "away_goals": 2, "status": "FT",
+        }
+        self.assertEqual(_h2h_rows(self.upcoming, [future_h2h]), [])
+
+
 class CompetitionClassificationTests(unittest.TestCase):
     def test_womens_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
@@ -79,14 +104,35 @@ class CompetitionClassificationTests(unittest.TestCase):
     def test_youth_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("U19 League", "Bulgaria"), "youth")
+        self.assertEqual(classify_competition("U-21 League", "England"), "youth")
+        self.assertEqual(classify_competition("Premier League 2", "England"), "youth")
 
     def test_reserve_competitions_are_separated(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Reserve League", "Germany"), "reserve")
+        self.assertEqual(classify_competition("Bayern II", "Germany"), "reserve")
 
     def test_ordinary_league_defaults_to_men(self):
         from scripts.discover_leagues import classify_competition
         self.assertEqual(classify_competition("Premier League", "England"), "men")
+        self.assertEqual(classify_competition("Serie B", "Italy"), "men")
+
+    def test_coverage_groups_require_actual_match_data(self):
+        from scripts.discover_leagues import classify_quality
+        self.assertEqual(
+            classify_quality({"odds": True, "injuries": True})[0], "C"
+        )
+        self.assertEqual(
+            classify_quality({
+                "fixtures": {
+                    "events": True,
+                    "lineups": True,
+                    "statistics_fixtures": True,
+                    "statistics_players": True,
+                }
+            })[0],
+            "A",
+        )
 
 
 if __name__ == "__main__":

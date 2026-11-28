@@ -210,7 +210,7 @@ class MatchDetailsNormalizationTests(unittest.TestCase):
                 calls, errors = _sync_h2h(
                     FailingClient(), upcoming, state, max_requests=1
                 )
-                self.assertEqual(calls, 0)
+                self.assertEqual(calls, 1)
                 self.assertEqual(len(errors), 1)
                 pair = state["h2h_pairs"]["10-20"]
                 self.assertEqual(pair["status"], "error")

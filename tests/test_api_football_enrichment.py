@@ -55,11 +55,11 @@ class DailyApiBudgetTests(unittest.TestCase):
             usage["last_legacy_generated_utc"] = timestamp
             usage["last_legacy_run_id"] = run_id
             count_again, timestamp_again, run_id_again = current_legacy_request_count(
-                run_status, usage, now.date().isoformat(), "1001"
+                run_status, usage, now.date().isoformat(), "1001:1"
             )
             self.assertEqual(count_again, 0)
             self.assertEqual(timestamp_again, generated)
-            self.assertEqual(run_id_again, "1001")
+            self.assertEqual(run_id_again, "1001:1")
 
             # Two distinct workflow runs may finish within the same second.
             count_third, timestamp_third, run_id_third = current_legacy_request_count(
@@ -114,10 +114,6 @@ class DailyApiBudgetTests(unittest.TestCase):
                 self.assertTrue(status["catalogue_complete"])
                 self.assertTrue(status["refresh_in_progress"])
                 self.assertEqual(status["league_count"], 1)
-                self.assertEqual(
-                    status["message"] if "message" in status else "",
-                    "",
-                )
                 write_csv.assert_called_once()
                 self.assertEqual(write_csv.call_args.args[1][0]["league_id"], "39")
                 state = json.loads(

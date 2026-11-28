@@ -1,4 +1,10 @@
 import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from scripts import sync_historical_fixtures as sync
 from scripts.sync_historical_fixtures import normalize_fixture
 
 
@@ -58,6 +64,69 @@ class HistoricalFixtureTests(unittest.TestCase):
         self.assertEqual(row["is_completed"], "false")
         self.assertEqual(row["is_upcoming"], "true")
         self.assertEqual(row["home_goals"], "")
+
+
+    def test_recent_refresh_updates_previously_upcoming_match_to_final(self):
+        class FakeClient:
+            daily_budget = 10
+
+            def __init__(self, responses):
+                self.responses = list(responses)
+                self.requests_used = 0
+                self.calls = []
+
+            def get(self, endpoint, params):
+                self.calls.append((endpoint, params))
+                self.requests_used += 1
+                return self.responses.pop(0)
+
+        today = datetime.now(timezone.utc).date()
+        match_date = today.isoformat()
+        upcoming = self.fixture(f"{match_date}T18:00:00+00:00", "NS")
+        upcoming["goals"] = {"home": None, "away": None}
+        completed = self.fixture(f"{match_date}T18:00:00+00:00", "FT")
+        completed["goals"] = {"home": 2, "away": 0}
+
+        with TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            with patch.object(sync, "OUT", output_dir):
+                sync.write_csv_rows(
+                    output_dir / "league_database.csv",
+                    [self.league],
+                    [
+                        "league_id", "league_name", "country", "group", "category",
+                        "season", "season_start", "season_end",
+                        "fixture_statistics_available", "player_statistics_available",
+                        "events_available", "lineups_available",
+                    ],
+                )
+
+                first_client = FakeClient([{"response": [upcoming]}])
+                first = sync.sync_fixture_lists(
+                    first_client, max_requests=1, refresh_budget=0
+                )
+                self.assertEqual(first["upcoming_fixtures"], 1)
+                self.assertEqual(first["completed_fixtures"], 0)
+
+                state_path = output_dir / "fixture_sync_state.json"
+                state = sync.read_json(state_path, {})
+                state["synced"]["39:2026"]["last_window_refresh_date"] = (
+                    today - timedelta(days=1)
+                ).isoformat()
+                sync.save_json(state_path, state)
+
+                second_client = FakeClient([{"response": [completed]}])
+                second = sync.sync_fixture_lists(
+                    second_client, max_requests=1, refresh_budget=1
+                )
+                refreshed_history = sync.read_csv_rows(
+                    output_dir / "historical_fixtures.csv"
+                )
+                self.assertEqual(second["recent_refreshes_today"], 1)
+                self.assertEqual(len(refreshed_history), 1)
+                self.assertEqual(refreshed_history[0]["home_goals"], "2")
+                self.assertEqual(refreshed_history[0]["away_goals"], "0")
+                self.assertEqual(second_client.calls[0][1]["from"], match_date)
 
 
 if __name__ == "__main__":

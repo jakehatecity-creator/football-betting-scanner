@@ -163,7 +163,13 @@ def main():
             "api_daily_limit": daily_limit,
             "api_requests_total_today_including_this_run": total_used_today,
             "api_enrichment_budget_this_run": budget,
-            "requests_remaining_today": max(0, daily_limit - total_used_today),
+            "api_enrichment_effective_budget_after_server_headers": client.daily_budget,
+            "api_server_reported_daily_remaining": client.server_daily_remaining,
+            "requests_remaining_today": (
+                client.server_daily_remaining
+                if client.server_daily_remaining is not None
+                else max(0, daily_limit - total_used_today)
+            ),
             "catalogue": catalogue_status,
             "fixture_backfill": fixture_status,
             "match_details": detail_status,

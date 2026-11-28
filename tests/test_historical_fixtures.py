@@ -49,7 +49,7 @@ class HistoricalFixtureTests(unittest.TestCase):
         self.assertEqual(row["is_completed"], "true")
         self.assertEqual(row["competition_group"], "A")
         self.assertEqual(row["statistics_fixtures_available"], "true")
-        self.assertEqual(row["player_statistics_available"], "true")
+        self.assertEqual(row["statistics_players_available"], "true")
 
     def test_upcoming_fixture_is_separated_from_history(self):
         fixture = self.fixture("2026-11-29T18:00:00+00:00", "NS")

@@ -412,7 +412,15 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
                 ).total_seconds() < 24 * 3600
             except ValueError:
                 retry_cooldown = False
-        retry_exhausted = cached.get("status") == "error_final" or attempts >= 3
+        retry_exhausted = False
+        if cached.get("status") in {"error", "error_final"} and attempts >= 3:
+            try:
+                retry_exhausted = (
+                    last_attempt_at is not None
+                    and (now - datetime.fromisoformat(last_attempt_at)).total_seconds() < 7 * 86400
+                )
+            except ValueError:
+                retry_exhausted = False
         if cache_is_fresh or retry_cooldown or retry_exhausted or pair_key in pairs:
             continue
         pairs[pair_key] = fixture
@@ -439,7 +447,17 @@ def _sync_h2h(client, upcoming: list[dict], state: dict, max_requests: int) -> t
             }
         except Exception as exc:
             previous = h2h_state.get(pair_key, {})
-            attempts = int(previous.get("attempts", 0) or 0) + 1
+            attempts = int(previous.get("attempts", 0) or 0)
+            previous_attempt_at = previous.get("last_attempt_at")
+            try:
+                elapsed = (
+                    datetime.now(timezone.utc) - datetime.fromisoformat(previous_attempt_at)
+                ).total_seconds() if previous_attempt_at else float("inf")
+            except ValueError:
+                elapsed = float("inf")
+            if elapsed >= 7 * 86400:
+                attempts = 0
+            attempts += 1
             h2h_state[pair_key] = {
                 "status": "error" if attempts < 3 else "error_final",
                 "attempts": attempts,

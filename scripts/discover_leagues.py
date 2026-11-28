@@ -76,15 +76,15 @@ def classify_quality(coverage: dict) -> tuple[str, int]:
 class ApiFootballClient:
     def __init__(self, daily_budget: int):
         self.api_key = os.getenv("API_FOOTBALL_KEY", "").strip()
-        if not self.api_key:
-            raise RuntimeError("API_FOOTBALL_KEY is missing from the environment.")
-        self.daily_budget = daily_budget
+        self.daily_budget = max(0, int(daily_budget))
         self.requests_used = 0
         self.last_request_at = None
 
     def get(self, endpoint: str, params: dict) -> dict:
         if self.requests_used >= self.daily_budget:
             raise RuntimeError("Daily enrichment request budget reached.")
+        if not self.api_key:
+            raise RuntimeError("API_FOOTBALL_KEY is missing from the environment.")
         if self.last_request_at is not None:
             elapsed = time.monotonic() - self.last_request_at
             if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
@@ -112,7 +112,14 @@ def load_state(path: Path) -> dict:
             return json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             pass
-    return {"next_page": 1, "total_pages": None, "leagues": {}, "completed_at": None}
+    return {
+        "next_page": 1,
+        "total_pages": None,
+        "leagues": {},
+        "refresh_leagues": {},
+        "completed_at": None,
+        "refresh_in_progress": False,
+    }
 
 
 def save_json(path: Path, payload: dict) -> None:
@@ -156,7 +163,7 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
         except ValueError:
             refresh_due = True
     if refresh_due and not state.get("refresh_in_progress"):
-        state["leagues"] = {}
+        state["refresh_leagues"] = {}
         state["next_page"] = 1
         state["total_pages"] = None
         state["refresh_in_progress"] = True
@@ -222,7 +229,12 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
                     "players_available": bool(coverage.get("players")),
                     "injuries_available": bool(coverage.get("injuries")),
                 }
-                state.setdefault("leagues", {})[str(league_id)] = row
+                target_catalogue = (
+                    state.setdefault("refresh_leagues", {})
+                    if state.get("refresh_in_progress")
+                    else state.setdefault("leagues", {})
+                )
+                target_catalogue[str(league_id)] = row
 
             page += 1
             state["next_page"] = page
@@ -230,6 +242,8 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
             # next page rather than repeating the entire day's API work.
             save_json(state_path, state)
             if not response or page > total_pages:
+                if state.get("refresh_in_progress"):
+                    state["leagues"] = state.pop("refresh_leagues", {})
                 state["completed_at"] = now.isoformat(timespec="seconds")
                 state["refresh_in_progress"] = False
                 state["next_page"] = 1
@@ -243,9 +257,12 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
     save_json(state_path, state)
     write_league_csv(OUT / "league_database.csv", leagues)
 
+    catalogue_is_usable = bool(state.get("completed_at")) or bool(
+        state.get("refresh_in_progress") and state.get("leagues")
+    )
     status = {
         "generated_utc": now.isoformat(timespec="seconds"),
-        "catalogue_complete": bool(state.get("completed_at")),
+        "catalogue_complete": catalogue_is_usable,
         "refresh_due": refresh_due,
         "league_count": len(leagues),
         "group_counts": {g: sum(x["group"] == g for x in leagues) for g in ("A", "B", "C")},
@@ -257,7 +274,8 @@ def discover(client: ApiFootballClient | None = None, daily_budget: int | None =
         "next_page": state.get("next_page"),
         "total_pages": state.get("total_pages"),
         "errors": errors,
-        "note": "Coverage is season-specific and advertised availability does not guarantee every fixture contains every field.",
+        "refresh_in_progress": bool(state.get("refresh_in_progress")),
+        "note": "Coverage is season-specific and advertised availability does not guarantee every fixture contains every field. During weekly refresh, the last complete catalogue remains active until the replacement is fully downloaded.",
     }
     save_json(OUT / "league_discovery_status.json", status)
     return status

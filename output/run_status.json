@@ -1,9 +1,9 @@
 {
-  "generated_utc": "2026-11-30T07:45:47+00:00",
+  "generated_utc": "2026-12-01T08:35:07+00:00",
   "season": "2627",
   "lookahead_days": 365,
   "competitions_configured": 7,
-  "upcoming_matches_scanned": 1393,
+  "upcoming_matches_scanned": 1390,
   "team_profiles": 150,
   "matches_with_odds": 0,
   "api_football_odds": {
@@ -11,7 +11,7 @@
     "requests": 7,
     "matches_with_odds": 0,
     "errors": [
-      "2026-12-02 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-11-29 to 2026-12-01.\"}"
+      "2026-12-03 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-11-30 to 2026-12-02.\"}"
     ]
   },
   "low_sample_matches": 55,

@@ -1,24 +1,24 @@
 ﻿competition,team,home_matches_sample,away_matches_sample,home_gf_avg,home_ga_avg,away_gf_avg,away_ga_avg,league_home_goals_avg,league_away_goals_avg
-Premier League,Arsenal,6,6,1.803,0.924,1.197,1.167,1.567,1.233
-Premier League,Coventry,6,6,1.621,1.561,0.833,1.894,1.567,1.233
-Premier League,Hull,6,6,1.53,1.015,1.197,1.439,1.567,1.233
-Premier League,Man Utd,6,6,1.621,1.924,0.924,1.803,1.567,1.233
-Premier League,Everton,6,6,1.53,1.106,0.924,1.53,1.567,1.233
-Premier League,Crystal Palace,6,6,1.53,2.015,1.015,1.985,1.567,1.233
-Premier League,Ipswich,6,6,1.439,1.379,1.379,2.076,1.567,1.233
-Premier League,Sunderland,6,6,0.894,1.106,1.106,1.894,1.567,1.233
-Premier League,Nott'm Forest,6,6,1.258,1.106,1.106,1.712,1.567,1.233
-Premier League,Leeds,6,6,1.621,0.833,1.197,1.258,1.567,1.233
-Premier League,Brentford,6,6,1.985,0.833,1.47,1.439,1.567,1.233
-Premier League,Spurs,6,6,1.53,1.106,1.015,1.167,1.567,1.233
-Premier League,Brighton,6,6,2.076,0.742,1.561,1.439,1.567,1.233
-Premier League,Aston Villa,6,6,1.258,1.197,1.47,1.803,1.567,1.233
-Premier League,Man City,6,6,1.803,1.288,1.652,1.439,1.567,1.233
-Premier League,Bournemouth,6,6,1.53,0.924,1.561,1.712,1.567,1.233
-Premier League,Newcastle,6,6,1.439,1.379,1.288,1.53,1.567,1.233
-Premier League,Liverpool,6,6,1.439,1.106,1.561,1.167,1.567,1.233
-Premier League,Fulham,6,6,1.439,1.47,0.924,1.167,1.567,1.233
-Premier League,Chelsea,6,6,1.985,1.652,1.288,1.712,1.567,1.233
+Premier League,Arsenal,6,6,1.805,0.92,1.192,1.168,1.57,1.223
+Premier League,Coventry,7,6,1.654,1.426,0.829,1.896,1.57,1.223
+Premier League,Hull,6,6,1.532,1.011,1.192,1.441,1.57,1.223
+Premier League,Man Utd,6,6,1.623,1.92,0.92,1.805,1.57,1.223
+Premier League,Everton,6,6,1.532,1.101,0.92,1.532,1.57,1.223
+Premier League,Crystal Palace,6,6,1.532,2.011,1.011,1.986,1.57,1.223
+Premier League,Ipswich,6,7,1.441,1.374,1.26,2.071,1.57,1.223
+Premier League,Sunderland,6,6,0.896,1.101,1.101,1.896,1.57,1.223
+Premier League,Nott'm Forest,6,6,1.259,1.101,1.101,1.714,1.57,1.223
+Premier League,Leeds,6,6,1.623,0.829,1.192,1.259,1.57,1.223
+Premier League,Brentford,6,6,1.986,0.829,1.465,1.441,1.57,1.223
+Premier League,Spurs,6,6,1.532,1.101,1.011,1.168,1.57,1.223
+Premier League,Brighton,6,6,2.077,0.738,1.556,1.441,1.57,1.223
+Premier League,Aston Villa,6,6,1.259,1.192,1.465,1.805,1.57,1.223
+Premier League,Man City,6,6,1.805,1.283,1.647,1.441,1.57,1.223
+Premier League,Bournemouth,6,6,1.532,0.92,1.556,1.714,1.57,1.223
+Premier League,Newcastle,6,6,1.441,1.374,1.283,1.532,1.57,1.223
+Premier League,Liverpool,6,6,1.441,1.101,1.556,1.168,1.57,1.223
+Premier League,Fulham,6,6,1.441,1.465,0.92,1.168,1.57,1.223
+Premier League,Chelsea,6,6,1.986,1.647,1.283,1.714,1.57,1.223
 Bundesliga,FC Bayern München,5,6,3.156,1.177,1.433,1.414,2.111,1.354
 Bundesliga,VfB Stuttgart,5,6,1.956,1.377,1.343,1.869,2.111,1.354
 Bundesliga,1. FC Köln,6,5,2.051,1.161,1.077,1.956,2.111,1.354
@@ -37,26 +37,26 @@ Bundesliga,SC Freiburg,6,5,2.414,1.252,1.377,1.556,2.111,1.354
 Bundesliga,SV Werder Bremen,6,5,2.505,1.343,1.377,2.056,2.111,1.354
 Bundesliga,FC Augsburg,6,5,2.051,1.343,2.177,2.356,2.111,1.354
 Bundesliga,FC Schalke 04,5,6,1.056,0.977,1.161,2.414,2.111,1.354
-La Liga,Deportivo Alavés,7,7,1.82,1.153,1.07,1.653,1.568,1.367
-La Liga,Getafe CF,7,7,1.32,1.153,0.57,1.82,1.568,1.367
-La Liga,Sevilla FC,7,7,1.32,1.236,1.736,1.82,1.568,1.367
-La Liga,Rayo Vallecano,6,7,1.531,1.349,1.153,1.82,1.568,1.367
-La Liga,R. Racing Club,7,7,1.82,1.653,1.32,2.32,1.568,1.367
-La Liga,Villarreal CF,6,8,1.44,1.258,1.526,1.526,1.568,1.367
-La Liga,RCD Espanyol de Barcelona,7,7,1.153,1.153,1.236,1.237,1.568,1.367
-La Liga,Levante UD,7,7,1.903,1.903,0.82,1.403,1.568,1.367
-La Liga,RC Deportivo,7,7,1.403,1.486,1.236,1.57,1.568,1.367
-La Liga,Elche CF,7,7,1.153,1.986,1.486,1.237,1.568,1.367
-La Liga,Atlético de Madrid,6,8,1.804,1.076,1.833,1.142,1.568,1.367
-La Liga,Málaga CF,7,7,1.403,1.903,0.82,1.653,1.568,1.367
-La Liga,Real Betis,7,7,1.653,1.32,1.32,1.32,1.568,1.367
-La Liga,Real Sociedad,7,7,1.487,1.486,1.82,1.987,1.568,1.367
-La Liga,Athletic Club,7,6,1.57,1.07,1.349,1.531,1.568,1.367
-La Liga,Valencia CF,8,6,0.911,1.68,1.167,1.258,1.568,1.367
-La Liga,Celta,8,6,1.372,1.141,0.803,1.258,1.568,1.367
-La Liga,Real Madrid,7,7,2.32,1.07,1.736,1.237,1.568,1.367
-La Liga,FC Barcelona,7,7,2.903,1.32,2.986,1.237,1.568,1.367
-La Liga,CA Osasuna,7,7,1.153,0.903,1.236,2.32,1.568,1.367
+La Liga,Deportivo Alavés,7,7,1.815,1.161,1.077,1.649,1.557,1.386
+La Liga,Getafe CF,7,7,1.315,1.161,0.577,1.815,1.557,1.386
+La Liga,Sevilla FC,7,7,1.315,1.244,1.744,1.815,1.557,1.386
+La Liga,Rayo Vallecano,6,7,1.526,1.357,1.161,1.815,1.557,1.386
+La Liga,R. Racing Club,7,7,1.815,1.661,1.327,2.315,1.557,1.386
+La Liga,Villarreal CF,6,8,1.435,1.266,1.533,1.522,1.557,1.386
+La Liga,RCD Espanyol de Barcelona,7,7,1.149,1.161,1.244,1.232,1.557,1.386
+La Liga,Levante UD,7,7,1.899,1.911,0.827,1.399,1.557,1.386
+La Liga,RC Deportivo,7,7,1.399,1.494,1.244,1.565,1.557,1.386
+La Liga,Elche CF,7,7,1.149,1.994,1.494,1.232,1.557,1.386
+La Liga,Atlético de Madrid,6,8,1.799,1.084,1.841,1.137,1.557,1.386
+La Liga,Málaga CF,7,7,1.399,1.911,0.827,1.649,1.557,1.386
+La Liga,Real Betis,7,7,1.649,1.327,1.327,1.315,1.557,1.386
+La Liga,Real Sociedad,8,7,1.368,1.687,1.827,1.982,1.557,1.386
+La Liga,Athletic Club,7,6,1.565,1.077,1.357,1.526,1.557,1.386
+La Liga,Valencia CF,8,6,0.907,1.687,1.175,1.253,1.557,1.386
+La Liga,Celta,8,6,1.368,1.148,0.812,1.253,1.557,1.386
+La Liga,Real Madrid,7,8,2.315,1.077,1.918,1.137,1.557,1.386
+La Liga,FC Barcelona,7,7,2.899,1.327,2.994,1.232,1.557,1.386
+La Liga,CA Osasuna,7,7,1.149,0.911,1.244,2.315,1.557,1.386
 Serie A,Internazionale,7,6,2.612,1.173,1.825,1.668,1.669,1.415
 Serie A,Monza,6,7,1.85,1.462,1.256,2.362,1.669,1.415
 Serie A,Udinese,7,6,1.112,1.756,1.462,1.85,1.669,1.415

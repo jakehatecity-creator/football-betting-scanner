@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-10T08:05:12+00:00",
+  "generated_utc": "2026-12-11T07:58:02+00:00",
   "season": "2627",
   "lookahead_days": 365,
   "competitions_configured": 7,
@@ -11,7 +11,7 @@
     "requests": 7,
     "matches_with_odds": 0,
     "errors": [
-      "2026-12-12 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-12-09 to 2026-12-11.\"}"
+      "2026-12-13 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-12-10 to 2026-12-12.\"}"
     ]
   },
   "low_sample_matches": 37,

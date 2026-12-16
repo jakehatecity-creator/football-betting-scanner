@@ -45,7 +45,13 @@ endpoints continuously. Provider coverage varies by competition, season, and
 subscription. Missing data must stay null; an unavailable endpoint must not
 be interpreted as zero.
 
-## Local smoke test
+## Local setup and smoke test
+
+Install the project first so the scripts can import the package:
+
+    python -m pip install -e ".[dev]"
+
+Then configure the key in your local environment and run:
 
     export API_FOOTBALL_KEY="your-key"
     python scripts/check_api_football.py

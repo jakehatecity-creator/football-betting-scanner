@@ -1,0 +1,50 @@
+name: Football Engine API smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: football-engine-api-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feat/ai-engine-foundation
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install engine and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run offline unit tests
+        run: pytest
+
+      - name: Check API-Football account
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python scripts/check_api_football.py
+
+      - name: Fetch today's fixtures
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python scripts/sync_api_football.py
+
+      - name: Upload fixture snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-football-fixtures
+          path: output/api_football_fixtures.json
+          if-no-files-found: error
+          retention-days: 7

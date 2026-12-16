@@ -1,20 +1,20 @@
 {
-  "generated_utc": "2026-12-15T08:04:37+00:00",
+  "generated_utc": "2026-12-16T07:03:57+00:00",
   "season": "2627",
   "lookahead_days": 365,
   "competitions_configured": 7,
-  "upcoming_matches_scanned": 1246,
-  "team_profiles": 150,
+  "upcoming_matches_scanned": 1248,
+  "team_profiles": 154,
   "matches_with_odds": 0,
   "api_football_odds": {
     "enabled": true,
     "requests": 7,
     "matches_with_odds": 0,
     "errors": [
-      "2026-12-17 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-12-14 to 2026-12-16.\"}"
+      "2026-12-18 page 1: {\"plan\": \"Free plans do not have access to this date, try from 2026-12-15 to 2026-12-17.\"}"
     ]
   },
-  "low_sample_matches": 37,
+  "low_sample_matches": 39,
   "source_errors": [],
   "limitations": [
     "Open Matchday does not supply xG, injuries, lineups or odds.",

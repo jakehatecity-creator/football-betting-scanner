@@ -1,0 +1,14 @@
+providers:
+  football_data_csv:
+    enabled: true
+    mode: local_file
+    description: Historical results and odds from operator-supplied CSV exports.
+  api_football:
+    enabled: false
+    mode: optional_api
+    credential_env: API_FOOTBALL_KEY
+    note: Enable only after verifying account coverage, rate limits, and terms.
+  open_matchday:
+    enabled: false
+    mode: optional_dataset
+    note: Dataset availability and competition coverage must be checked before ingestion.

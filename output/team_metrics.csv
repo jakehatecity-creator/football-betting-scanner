@@ -1,24 +1,24 @@
 ﻿competition,team,home_matches_sample,away_matches_sample,home_gf_avg,home_ga_avg,away_gf_avg,away_ga_avg,league_home_goals_avg,league_away_goals_avg
-Premier League,Arsenal,8,8,2.056,1.02,1.174,1.133,1.545,1.251
-Premier League,Coventry,8,8,1.517,1.789,0.866,1.902,1.545,1.251
-Premier League,Hull,9,8,1.48,0.947,1.251,1.363,1.545,1.251
-Premier League,Man Utd,7,9,1.727,1.855,1.018,1.909,1.545,1.251
-Premier League,Everton,8,9,1.44,1.251,0.947,1.623,1.545,1.251
-Premier League,Crystal Palace,7,9,1.56,1.938,1.233,2.052,1.545,1.251
-Premier League,Ipswich,8,9,1.21,1.404,1.161,2.195,1.545,1.251
-Premier League,Sunderland,8,9,1.056,1.251,1.161,1.623,1.545,1.251
-Premier League,Nott'm Forest,8,8,1.21,1.02,1.174,1.671,1.545,1.251
-Premier League,Leeds,8,9,1.748,0.789,0.947,1.266,1.545,1.251
-Premier League,Brentford,9,8,1.766,1.09,1.404,1.21,1.545,1.251
-Premier League,Spurs,9,8,1.409,1.018,0.943,1.287,1.545,1.251
-Premier League,Brighton,8,9,2.21,0.712,1.518,1.123,1.545,1.251
-Premier League,Aston Villa,9,8,1.48,1.233,1.866,1.517,1.545,1.251
-Premier League,Man City,9,8,1.909,1.304,1.635,1.363,1.545,1.251
-Premier League,Bournemouth,9,8,1.266,0.947,1.404,1.825,1.545,1.251
-Premier League,Newcastle,9,8,1.337,1.376,1.635,1.363,1.545,1.251
-Premier League,Liverpool,9,8,1.409,1.018,1.404,1.287,1.545,1.251
-Premier League,Fulham,8,9,1.21,1.712,0.947,1.337,1.545,1.251
-Premier League,Chelsea,9,7,1.909,1.518,1.438,1.81,1.545,1.251
+Premier League,Arsenal,8,9,2.054,1.02,1.162,1.122,1.541,1.253
+Premier League,Coventry,9,8,1.479,1.876,0.867,1.9,1.541,1.253
+Premier League,Hull,9,8,1.479,0.947,1.251,1.362,1.541,1.253
+Premier League,Man Utd,8,9,1.747,1.713,1.019,1.908,1.541,1.253
+Premier League,Everton,8,9,1.439,1.251,0.947,1.622,1.541,1.253
+Premier League,Crystal Palace,8,9,1.516,1.867,1.233,2.05,1.541,1.253
+Premier League,Ipswich,8,9,1.208,1.405,1.162,2.193,1.541,1.253
+Premier League,Sunderland,8,9,1.054,1.251,1.162,1.622,1.541,1.253
+Premier League,Nott'm Forest,8,9,1.208,1.02,1.09,1.693,1.541,1.253
+Premier League,Leeds,8,9,1.747,0.79,0.947,1.265,1.541,1.253
+Premier League,Brentford,9,8,1.765,1.09,1.405,1.208,1.541,1.253
+Premier League,Spurs,9,8,1.408,1.019,0.943,1.285,1.541,1.253
+Premier League,Brighton,8,9,2.208,0.713,1.519,1.122,1.541,1.253
+Premier League,Aston Villa,9,8,1.479,1.233,1.867,1.516,1.541,1.253
+Premier League,Man City,9,8,1.908,1.305,1.636,1.362,1.541,1.253
+Premier League,Bournemouth,9,8,1.265,0.947,1.405,1.824,1.541,1.253
+Premier League,Newcastle,9,8,1.336,1.376,1.636,1.362,1.541,1.253
+Premier League,Liverpool,9,8,1.408,1.019,1.405,1.285,1.541,1.253
+Premier League,Fulham,8,9,1.208,1.713,0.947,1.336,1.541,1.253
+Premier League,Chelsea,9,8,1.908,1.519,1.559,1.747,1.541,1.253
 Bundesliga,FC Bayern München,7,7,2.866,1.009,1.425,1.533,2.079,1.421
 Bundesliga,VfB Stuttgart,6,8,1.945,1.373,1.393,2.107,2.079,1.421
 Bundesliga,1. FC Köln,7,7,2.2,1.175,1.092,1.95,2.079,1.421
